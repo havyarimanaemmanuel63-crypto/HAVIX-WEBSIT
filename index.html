@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HAVIX | Connect. Communicate. Grow.</title>
-    <meta name="description" content="HAVIX is a modern platform that helps people connect, send messages, and grow together.">
+    <meta name="description" content="HAVIX est une plateforme moderne qui aide les étudiants et les communautés à se connecter et communiquer.">
+    <meta name="theme-color" content="#0284c7">
     <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
 </head>
 <body>
 
@@ -24,11 +26,15 @@
             <h1>WELCOME TO HAVIX</h1>
             <p>Connect. Communicate. Grow.</p>
             <a href="#contact" class="btn">Get Started</a>
+            <br>
+            <button id="installBtn" class="btn" style="display:none; background-color:#22c55e; color:#ffffff; margin-top:12px;">
+                📲 Installer l'application HAVIX
+            </button>
         </section>
 
         <section id="about" class="card-section">
             <h2>About HAVIX</h2>
-            <p>HAVIX is a platform that helps people connect and communicate seamlessly.</p>
+            <p>HAVIX is a platform that helps people connect and communicate seamlessly on mobile and desktop.</p>
 
             <h2>Our Mission</h2>
             <p>Our mission is to help people communicate and grow together across communities.</p>
@@ -49,20 +55,52 @@
         </section>
 
         <section id="contact" class="card-section">
-            <h2>Contact Us</h2>
-            <p>Connect with HAVIX or create your account to join the community.</p>
-            <form class="contact-form">
-                <input type="text" placeholder="Your Username" required>
-                <input type="email" placeholder="Your Email" required>
+            <h2>Join &amp; Contact HAVIX</h2>
+            <p>Create your local account below to join the HAVIX community:</p>
+            <form class="contact-form" onsubmit="inscrireUtilisateur(event)">
+                <input type="text" id="username" placeholder="Your Username" required>
+                <input type="email" id="email" placeholder="Your Email" required>
                 <button type="submit" class="btn">Join HAVIX</button>
             </form>
+            <p id="confirmation" style="margin-top: 12px; color: #16a34a; font-weight: bold; display: none;"></p>
         </section>
     </main>
 
     <footer>
-        <p>&copy; 2026 HAVIX | Built by Emmanuel Havyarimana</p>
-        <a href="https://www.google.com">Visit Google</a>
+        <p>&copy; 2026 HAVIX | Built by Emmanuel Havyarimana - Bujumbura</p>
+        <a href="havix.html">Version hors-ligne (Xender)</a>
     </footer>
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js');
+        }
+
+        let deferredPrompt;
+        const installBtn = document.getElementById('installBtn');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBtn.style.display = 'inline-block';
+        });
+
+        installBtn.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt = null;
+                installBtn.style.display = 'none';
+            }
+        });
+
+        function inscrireUtilisateur(event) {
+            event.preventDefault();
+            const nom = document.getElementById('username').value;
+            const msg = document.getElementById('confirmation');
+            msg.textContent = "Bienvenue sur HAVIX, " + nom + " ! Votre compte est prêt.";
+            msg.style.display = 'block';
+        }
+    </script>
 
 </body>
 </html>
