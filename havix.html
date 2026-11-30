@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HAVIX | Connect. Communicate. Grow.</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #f1f5f9;
+            color: #1e293b;
+            line-height: 1.6;
+        }
+        header {
+            background-color: #0f172a;
+            color: #ffffff;
+            padding: 1rem;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        .logo {
+            font-size: 1.6rem;
+            font-weight: bold;
+            letter-spacing: 3px;
+            color: #38bdf8;
+        }
+        nav {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 0.5rem;
+            flex-wrap: wrap;
+        }
+        nav a {
+            color: #e2e8f0;
+            text-decoration: none;
+            font-size: 0.95rem;
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+        }
+        nav a:hover {
+            background-color: #1e293b;
+            color: #38bdf8;
+        }
+        .hero {
+            background: linear-gradient(135deg, #0f172a 0%, #0284c7 100%);
+            color: #ffffff;
+            text-align: center;
+            padding: 3.5rem 1.25rem;
+        }
+        .hero h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        .hero p {
+            color: #e0f2fe;
+            margin-bottom: 1.5rem;
+        }
+        .btn {
+            display: inline-block;
+            background-color: #38bdf8;
+            color: #0f172a;
+            padding: 0.85rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            text-decoration: none;
+            cursor: pointer;
+            width: 100%;
+            max-width: 280px;
+            font-size: 1rem;
+        }
+        .btn-whatsapp {
+            background-color: #25d366;
+            color: #ffffff;
+            margin-top: 0.75rem;
+        }
+        main {
+            max-width: 800px;
+            margin: 1.5rem auto;
+            padding: 0 1rem;
+        }
+        .card {
+            background: #ffffff;
+            padding: 1.5rem;
+            margin-bottom: 1.25rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .card h2 {
+            color: #0f172a;
+            margin-bottom: 0.5rem;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .service-item {
+            background: #f8fafc;
+            border-left: 4px solid #0284c7;
+            padding: 1rem;
+            border-radius: 6px;
+        }
+        .service-item h3 {
+            color: #0284c7;
+            margin-bottom: 0.3rem;
+        }
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+            margin-top: 1rem;
+        }
+        input {
+            padding: 0.85rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        #confirmation {
+            margin-top: 0.75rem;
+            color: #16a34a;
+            font-weight: bold;
+            display: none;
+        }
+        footer {
+            background: #0f172a;
+            color: #cbd5e1;
+            text-align: center;
+            padding: 1.25rem;
+            margin-top: 2rem;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">HAVIX</div>
+        <nav>
+            <a href="#home">Accueil</a>
+            <a href="#about">À propos</a>
+            <a href="#services">Services</a>
+            <a href="#contact">Rejoindre</a>
+        </nav>
+    </header>
+
+    <section id="home" class="hero">
+        <h1>WELCOME TO HAVIX</h1>
+        <p>Connect. Communicate. Grow.</p>
+        <a href="#contact" class="btn">Commencer maintenant</a>
+    </section>
+
+    <main>
+        <section id="about" class="card">
+            <h2>À propos de HAVIX</h2>
+            <p>HAVIX est une plateforme conçue pour aider les étudiants et les communautés à se connecter, communiquer et évoluer ensemble.</p>
+        </section>
+
+        <section id="services" class="card">
+            <h2>Nos Services</h2>
+            <div class="grid">
+                <div class="service-item">
+                    <h3>Messagerie Directe</h3>
+                    <p>Échangez rapidement avec vos amis et collègues d'étude.</p>
+                </div>
+                <div class="service-item">
+                    <h3>Groupes Communautaires</h3>
+                    <p>Rejoignez notre espace d'entraide et de partage sur mobile.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="contact" class="card">
+            <h2>Rejoindre HAVIX</h2>
+            <p>Inscrivez-vous ci-dessous pour rejoindre la communauté :</p>
+            <form onsubmit="inscrireUtilisateur(event)">
+                <input type="text" id="username" placeholder="Votre nom d'utilisateur" required>
+                <input type="email" id="email" placeholder="Votre adresse email" required>
+                <button type="submit" class="btn">Créer mon compte</button>
+            </form>
+            <p id="confirmation"></p>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 HAVIX | Emmanuel Havyarimana - Bujumbura</p>
+    </footer>
+
+    <script>
+        function inscrireUtilisateur(event) {
+            event.preventDefault();
+            const nom = document.getElementById("username").value;
+            const msg = document.getElementById("confirmation");
+            msg.textContent = "Bienvenue sur HAVIX, " + nom + " ! Votre inscription locale est enregistrée.";
+            msg.style.display = "block";
+        }
+    </script>
+
+</body>
+</html>
