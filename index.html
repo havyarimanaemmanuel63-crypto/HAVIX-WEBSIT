@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HAVIX | Connect. Communicate. Grow.</title>
-    <meta name="description" content="HAVIX est une plateforme moderne de communication mobile et web.">
+    <meta name="description" content="HAVIX is a modern platform that helps students and communities connect and communicate on mobile and desktop.">
     <meta name="theme-color" content="#128c7e">
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
@@ -29,43 +29,46 @@
     <section id="home" class="hero">
         <h1>WELCOME TO HAVIX</h1>
         <p>Connect. Communicate. Grow.</p>
-        <a href="#chat-app" class="btn">Ouvrir la messagerie</a>
+        <a href="#chat-app" class="btn">Open Messaging</a>
         <br>
         <button id="installBtn" class="btn" style="display:none; background-color:#25d366; color:#ffffff; margin-top:12px;">
-            📲 Installer l'application HAVIX
+            📲 Install HAVIX App
         </button>
     </section>
 
     <main>
         <section id="chat-app" class="card-section">
-            <h2>💬 Messagerie HAVIX</h2>
+            <h2>💬 HAVIX Live Chat</h2>
 
             <div id="login-box">
-                <p>Entrez votre nom pour commencer à discuter :</p>
+                <p>Enter your name to start chatting:</p>
                 <form class="contact-form" onsubmit="loginUser(event)">
-                    <input type="text" id="login-username" placeholder="Votre nom (ex: Emmanuel)" required>
-                    <button type="submit" class="btn">Entrer dans le Chat</button>
+                    <input type="text" id="login-username" placeholder="Your name (e.g., Emmanuel)" required>
+                    <button type="submit" class="btn">Join Chat</button>
                 </form>
             </div>
 
             <div id="chat-box" style="display: none;">
                 <div class="user-bar">
-                    <span>Connecté : <strong id="current-user-display"></strong></span>
-                    <button type="button" class="btn-logout" onclick="logoutUser()">Quitter</button>
+                    <span>Online: <strong id="current-user-display"></strong></span>
+                    <div style="display:flex; gap:8px;">
+                        <button type="button" onclick="shareOnWhatsApp()" style="background:#25d366; color:#fff; border:none; padding:0.4rem 0.8rem; border-radius:6px; cursor:pointer; font-weight:bold;">WhatsApp</button>
+                        <button type="button" class="btn-logout" onclick="logoutUser()">Logout</button>
+                    </div>
                 </div>
 
                 <div id="messages-container" class="messages-area"></div>
 
                 <form class="chat-form" onsubmit="sendMessage(event)">
-                    <input type="text" id="message-input" placeholder="Écrire un message..." required>
-                    <button type="submit" class="btn">Envoyer</button>
+                    <input type="text" id="message-input" placeholder="Write a message..." required>
+                    <button type="submit" class="btn">Send</button>
                 </form>
             </div>
         </section>
 
         <section id="about" class="card-section">
             <h2>About HAVIX</h2>
-            <p>HAVIX est une plateforme conçue pour aider les étudiants et les communautés à se connecter et communiquer sur mobile et ordinateur.</p>
+            <p>HAVIX is a platform designed to help students and communities connect and communicate seamlessly on mobile and desktop.</p>
         </section>
 
         <section id="services" class="card-section">
@@ -73,11 +76,11 @@
             <div class="services-grid">
                 <div class="service-box">
                     <h3>Direct Messaging</h3>
-                    <p>Envoyez des messages instantanés à vos amis et collègues.</p>
+                    <p>Send instant messages to your friends and classmates.</p>
                 </div>
                 <div class="service-box">
                     <h3>Community Groups</h3>
-                    <p>Rejoignez votre communauté d'étude et partagez vos idées.</p>
+                    <p>Join your study community and share ideas together.</p>
                 </div>
             </div>
         </section>
@@ -85,7 +88,7 @@
 
     <footer>
         <p>&copy; 2026 HAVIX | Built by Emmanuel Havyarimana - Bujumbura</p>
-        <a href="havix.html">Version hors-ligne (Xender)</a>
+        <a href="havix.html">Offline Version (Xender)</a>
     </footer>
 
     <script src="script.js"></script>
