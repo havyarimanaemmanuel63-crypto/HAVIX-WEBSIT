@@ -26,7 +26,7 @@ if (installBtn) {
 const FIREBASE_DB_URL = "https://firebaseio.com";
 
 let currentUser = localStorage.getItem('havix_user') || '';
-let selectedTarget = 'ALL'; // 'ALL' for Group Chat, or specific contact name
+let selectedTarget = 'ALL';
 let renderedIds = new Set();
 let isFirstLoad = true;
 let mediaRecorder = null;
@@ -59,10 +59,10 @@ function getCurrentTime() {
     return now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
 }
 
-// Register current user in Firebase contacts list
+// Register current user in Firebase contacts list (safe alphanumeric key)
 async function registerUserInFirebase(name) {
     if (!name) return;
-    const safeKey = name.replace(/[.#$\[\]\/]/g, '_');
+    const safeKey = name.toLowerCase().replace(/[^a-z0-9]/g, '_');
     try {
         await fetch(`${FIREBASE_DB_URL}/users/${safeKey}.json`, {
             method: 'PUT',
@@ -174,7 +174,6 @@ function appendMessageBubble(id, msg) {
     if (renderedIds.has(id)) return;
     renderedIds.add(id);
 
-    // Remove empty placeholder if present
     const placeholder = document.getElementById('empty-chat-placeholder');
     if (placeholder) placeholder.remove();
 
@@ -287,3 +286,4 @@ async function toggleVoiceRecording() {
             mediaRecorder.onstop = () => {
                 const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
                 const reader = new FileReader();
+                reader.onloadend = async () => {
