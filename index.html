@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HAVIX | Connect. Communicate. Grow.</title>
     <meta name="theme-color" content="#128c7e">
-    <link rel="stylesheet" href="style.css?v=5">
+    <link rel="stylesheet" href="style.css?v=8">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
 </head>
@@ -36,9 +36,24 @@
 
     <main>
         <section id="chat-app" class="card-section">
-            <h2>💬 HAVIX Live Chat</h2>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:0.75rem;">
+                <h2 style="margin-bottom:0;">💬 HAVIX Live Chat</h2>
+                <!-- Audio & Video Call Buttons -->
+                <div style="display:flex; gap:8px;">
+                    <button type="button" onclick="startCall(false)" style="background:#0284c7; color:#ffffff; border:none; padding:0.5rem 0.9rem; border-radius:8px; cursor:pointer; font-weight:bold; font-size:0.95rem;" title="Appel Audio">📞 Audio</button>
+                    <button type="button" onclick="startCall(true)" style="background:#16a34a; color:#ffffff; border:none; padding:0.5rem 0.9rem; border-radius:8px; cursor:pointer; font-weight:bold; font-size:0.95rem;" title="Appel Vidéo">📹 Vidéo</button>
+                </div>
+            </div>
 
-            <!-- Directly open without Join Chat barrier -->
+            <!-- Live Audio / Video Call Container (hidden until call starts) -->
+            <div id="call-container" style="display:none; background:#0f172a; border-radius:10px; padding:0.75rem; margin-bottom:1rem; color:#ffffff;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+                    <span id="call-title" style="font-weight:bold;">📞 Appel en cours...</span>
+                    <button type="button" onclick="endCall()" style="background:#ef4444; color:#ffffff; border:none; padding:0.4rem 0.9rem; border-radius:6px; cursor:pointer; font-weight:bold;">❌ Raccrocher</button>
+                </div>
+                <iframe id="call-frame" allow="camera; microphone; fullscreen; display-capture; autoplay" style="width:100%; height:360px; border:none; border-radius:8px; background:#000;"></iframe>
+            </div>
+
             <div id="chat-box">
                 <div class="user-bar">
                     <span>Nom : <strong id="current-user-display"></strong></span>
@@ -75,77 +90,19 @@
 
                 <div id="messages-container" class="messages-area"></div>
 
-                <div class="chat-form">
-                    <label for="image-input" class="btn-media" title="Photo" style="font-size:1.3rem;">📷</label>
-                    <input type="file" id="image-input" accept="image/*" style="display:none;" onchange="sendImage(event)">
-                    <button type="button" id="voice-btn" class="btn-media" onclick="toggleVoiceRecording()" title="Message vocal" style="font-size:1.3rem;">🎤</button>
-                    <input type="text" id="message-input" placeholder="Écrire un message..." onkeypress="if(event.key==='Enter') sendMessage()" style="font-size:1.05rem;">
-                    <button type="button" class="btn" onclick="sendMessage()">Envoyer</button>
-                </div>
-            </div>
-        </section>
-
-        <section id="about" class="card-section">
-            <h2>About HAVIX</h2>
-            <p>HAVIX connects communities across Burundi and beyond with instant text, photo, and voice messaging.</p>
-        </section>
-    </main>
-
-    <footer>
-        <p>&copy; 2026 HAVIX | Emmanuel Havyarimana - Bujumbura</p>
-        <a href="havix.html">Offline Version (Xender)</a>
-    </footer>
-
-    <script>
-        const FIREBASE_DB_URL = "https://firebaseio.com";
-
-        // Automatically assign a default name if none exists so users enter immediately
-        let currentUser = localStorage.getItem('havix_user');
-        if (!currentUser) {
-            currentUser = "Membre_" + Math.floor(100 + Math.random() * 900);
-            localStorage.setItem('havix_user', currentUser);
-        }
-
-        let selectedTarget = 'ALL';
-        let showStarredOnly = false;
-        let starredIds = new Set(JSON.parse(localStorage.getItem('havix_starred') || '[]'));
-        let mySavedContacts = JSON.parse(localStorage.getItem('havix_my_contacts') || '[]');
-        let renderedIds = new Set();
-        let isFirstLoad = true;
-        let mediaRecorder = null;
-        let audioChunks = [];
-        let isRecording = false;
-
-        function changeUserName() {
-            const newName = prompt("Entrez votre nom :", currentUser);
-            if (newName && newName.trim()) {
-                currentUser = newName.trim();
-                localStorage.setItem('havix_user', currentUser);
-                document.getElementById('current-user-display').textContent = currentUser;
-                registerUserInFirebase(currentUser);
-                reloadChatView();
-            }
-        }
-
-        function toggleMainMenu() {
-            const menu = document.getElementById('main-dropdown-menu');
-            menu.style.display = (menu.style.display === 'none' || menu.style.display === '') ? 'flex' : 'none';
-        }
-
-        function menuAction(action) {
-            toggleMainMenu();
-            if (action === 'new_contact') {
-                openAddContactBox();
-            } else if (action === 'broadcast') {
-                const sel = document.getElementById('contact-select');
-                if (sel) { sel.value = 'ALL'; selectChatTarget(); }
-                alert("Nouvelle diffusion active : votre message sera envoyé à tout le groupe.");
-            } else if (action === 'linked_devices') {
-                alert("Appareils connectés :\nOuvrez https://github.io sur votre téléphone ou PC.");
-            } else if (action === 'starred') {
-                showStarredOnly = true;
-                document.getElementById('filter-banner').style.display = 'flex';
-                reloadChatView();
-            } else if (action === 'mark_read') {
-                showStarredOnly = false;
-                document.getElementById('filter-banner').style.display = 'none';
+                <!-- Stickers & Emblems Panel -->
+                <div id="sticker-panel" style="display:none; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:0.75rem; margin-bottom:0.65rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+                        <strong style="font-size:0.9rem; color:#475569;">Autocollants &amp; Emblèmes</strong>
+                        <button type="button" onclick="toggleStickerPanel()" style="background:none; border:none; font-size:1rem; cursor:pointer; color:#64748b;">✖</button>
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px; font-size:1.7rem;">
+                        <button type="button" onclick="sendSticker('😀')" style="background:none; border:none; cursor:pointer;">😀</button>
+                        <button type="button" onclick="sendSticker('😂')" style="background:none; border:none; cursor:pointer;">😂</button>
+                        <button type="button" onclick="sendSticker('❤️')" style="background:none; border:none; cursor:pointer;">❤️</button>
+                        <button type="button" onclick="sendSticker('🙏')" style="background:none; border:none; cursor:pointer;">🙏</button>
+                        <button type="button" onclick="sendSticker('👍')" style="background:none; border:none; cursor:pointer;">👍</button>
+                        <button type="button" onclick="sendSticker('👏')" style="background:none; border:none; cursor:pointer;">👏</button>
+                        <button type="button" onclick="sendSticker('🔥')" style="background:none; border:none; cursor:pointer;">🔥</button>
+                        <button type="button" onclick="sendSticker('🎉')" style="background:none; border:none; cursor:pointer;">🎉</button>
+                        <button type="button" onclick="sendSticker('🤝')" style="background:none; border:none; cursor:pointer;">🤝</button>
