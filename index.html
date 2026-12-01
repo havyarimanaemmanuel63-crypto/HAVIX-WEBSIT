@@ -4,18 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HAVIX | Connect. Communicate. Grow.</title>
-    <meta name="description" content="HAVIX mobile and web messaging platform.">
     <meta name="theme-color" content="#128c7e">
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <link rel="apple-touch-icon" href="icon.svg">
 </head>
 <body>
 
     <header>
         <div class="logo" style="display:flex; align-items:center; gap:10px;">
-            <img src="icon.svg" alt="HAVIX Logo" width="34" height="34">
+            <img src="icon.svg" alt="HAVIX" width="34" height="34">
             <span>HAVIX</span>
         </div>
         <div style="display:flex; align-items:center; gap:10px; position:relative;">
@@ -23,20 +21,15 @@
                 <a href="#chat-app">Chat</a>
                 <a href="#about">About</a>
             </nav>
-            <!-- '+' Button to Add New Contact -->
-            <button type="button" onclick="openAddContactBox()" style="background:#25d366; color:#ffffff; border:none; border-radius:50%; width:34px; height:34px; font-size:1.4rem; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center;" title="Nouveau contact">+</button>
-
-            <!-- WhatsApp-style 3-dots menu button -->
+            <button type="button" onclick="openAddContactBox()" style="background:#25d366; color:#ffffff; border:none; border-radius:50%; width:34px; height:34px; font-size:1.4rem; font-weight:bold; cursor:pointer;" title="Nouveau contact">+</button>
             <button type="button" id="menu-dots-btn" onclick="toggleMainMenu()" style="background:none; border:none; color:#ffffff; font-size:1.6rem; cursor:pointer; padding:0 6px;" title="Menu">⋮</button>
 
-            <!-- Dropdown Menu -->
-            <div id="main-dropdown-menu" class="dropdown-menu" style="display:none;">
-                <button type="button" onclick="menuAction('new_contact')">👤 Nouveau contact</button>
-                <button type="button" onclick="menuAction('broadcast')">📢 Nouvelle diffusion</button>
-                <button type="button" onclick="menuAction('linked_devices')">💻 Appareils connectés</button>
-                <button type="button" onclick="menuAction('starred')">⭐ Messages importants</button>
-                <button type="button" onclick="menuAction('mark_read')">✅ Tout lire</button>
-                <button type="button" id="installBtn" style="display:none; color:#16a34a; font-weight:bold;">📲 Installer HAVIX</button>
+            <div id="main-dropdown-menu" style="display:none; position:absolute; top:44px; right:0; background:#ffffff; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.25); min-width:220px; z-index:999; flex-direction:column; overflow:hidden;">
+                <button type="button" onclick="menuAction('new_contact')" style="background:none; border:none; border-bottom:1px solid #f1f5f9; padding:0.85rem 1rem; text-align:left; font-size:0.95rem; color:#1e293b; cursor:pointer;">👤 Nouveau contact</button>
+                <button type="button" onclick="menuAction('broadcast')" style="background:none; border:none; border-bottom:1px solid #f1f5f9; padding:0.85rem 1rem; text-align:left; font-size:0.95rem; color:#1e293b; cursor:pointer;">📢 Nouvelle diffusion</button>
+                <button type="button" onclick="menuAction('linked_devices')" style="background:none; border:none; border-bottom:1px solid #f1f5f9; padding:0.85rem 1rem; text-align:left; font-size:0.95rem; color:#1e293b; cursor:pointer;">💻 Appareils connectés</button>
+                <button type="button" onclick="menuAction('starred')" style="background:none; border:none; border-bottom:1px solid #f1f5f9; padding:0.85rem 1rem; text-align:left; font-size:0.95rem; color:#1e293b; cursor:pointer;">⭐ Messages importants</button>
+                <button type="button" onclick="menuAction('mark_read')" style="background:none; border:none; padding:0.85rem 1rem; text-align:left; font-size:0.95rem; color:#1e293b; cursor:pointer;">✅ Tout lire</button>
             </div>
         </div>
     </header>
@@ -63,7 +56,6 @@
                     </div>
                 </div>
 
-                <!-- Add New Contact Modal/Card (hidden until '+' is clicked) -->
                 <div id="add-contact-box" style="display:none; background:#f0f9ff; border:1px solid #bae6fd; padding:1rem; border-radius:8px; margin-bottom:1rem;">
                     <h3 style="margin-bottom:0.5rem; color:#0f172a;">➕ Ajouter un contact</h3>
                     <div class="contact-form" style="margin-top:0;">
@@ -76,7 +68,6 @@
                     </div>
                 </div>
 
-                <!-- Contact / Broadcast Selector -->
                 <div style="margin-bottom: 0.75rem; display:flex; gap:8px;">
                     <select id="contact-select" onchange="selectChatTarget()" style="flex:1; padding:0.75rem; border:1px solid #cbd5e1; border-radius:8px; font-size:1rem; background:#f8fafc;">
                         <option value="ALL">📢 Nouvelle diffusion / Groupe (Tous)</option>
@@ -84,7 +75,6 @@
                     <button type="button" onclick="openAddContactBox()" style="background:#25d366; color:#fff; border:none; border-radius:8px; padding:0 1rem; font-size:1.3rem; font-weight:bold; cursor:pointer;" title="Ajouter un contact">+</button>
                 </div>
 
-                <!-- Filter indicator for Important Messages -->
                 <div id="filter-banner" style="display:none; background:#fef9c3; padding:0.5rem 0.8rem; border-radius:6px; margin-bottom:0.75rem; justify-content:space-between; align-items:center;">
                     <span>⭐ Affichage des messages importants</span>
                     <button type="button" onclick="clearStarFilter()" style="border:none; background:#eab308; color:#fff; padding:2px 8px; border-radius:4px; cursor:pointer;">Afficher tout</button>
@@ -92,7 +82,6 @@
 
                 <div id="messages-container" class="messages-area"></div>
 
-                <!-- Text, Image, and Voice Input Bar -->
                 <div class="chat-form">
                     <label for="image-input" class="btn-media" title="Send Photo">📷</label>
                     <input type="file" id="image-input" accept="image/*" style="display:none;" onchange="sendImage(event)">
@@ -114,6 +103,56 @@
         <a href="havix.html">Offline Version (Xender)</a>
     </footer>
 
-    <script src="script.js?v=3"></script>
-</body>
-</html>
+    <script>
+        const FIREBASE_DB_URL = "https://firebaseio.com";
+        let currentUser = localStorage.getItem('havix_user') || '';
+        let selectedTarget = 'ALL';
+        let showStarredOnly = false;
+        let starredIds = new Set(JSON.parse(localStorage.getItem('havix_starred') || '[]'));
+        let mySavedContacts = JSON.parse(localStorage.getItem('havix_my_contacts') || '[]');
+        let renderedIds = new Set();
+        let isFirstLoad = true;
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let isRecording = false;
+
+        function toggleMainMenu() {
+            const menu = document.getElementById('main-dropdown-menu');
+            menu.style.display = (menu.style.display === 'none' || menu.style.display === '') ? 'flex' : 'none';
+        }
+
+        function menuAction(action) {
+            toggleMainMenu();
+            if (action === 'new_contact') {
+                openAddContactBox();
+            } else if (action === 'broadcast') {
+                const sel = document.getElementById('contact-select');
+                if (sel) { sel.value = 'ALL'; selectChatTarget(); }
+                alert("Nouvelle diffusion active : votre message sera envoyé à tout le groupe.");
+            } else if (action === 'linked_devices') {
+                alert("Appareils connectés :\nOuvrez https://github.io sur votre téléphone ou PC.");
+            } else if (action === 'starred') {
+                showStarredOnly = true;
+                document.getElementById('filter-banner').style.display = 'flex';
+                reloadChatView();
+            } else if (action === 'mark_read') {
+                showStarredOnly = false;
+                document.getElementById('filter-banner').style.display = 'none';
+                reloadChatView();
+                alert("Tous les messages sont lus ✅");
+            }
+        }
+
+        function openAddContactBox() {
+            if (!currentUser) {
+                alert("Entrez d'abord votre nom et cliquez sur Join Chat.");
+                return;
+            }
+            document.getElementById('add-contact-box').style.display = 'block';
+            document.getElementById('new-contact-name').focus();
+        }
+
+        function closeAddContactBox() {
+            document.getElementById('add-contact-box').style.display = 'none';
+        }
+
