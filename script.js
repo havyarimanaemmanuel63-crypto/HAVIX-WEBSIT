@@ -1,4 +1,4 @@
-// 1. PWA & Mobile App Installation for Google Chrome
+// 1. PWA Installation
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js');
 }
@@ -9,7 +9,7 @@ const installBtn = document.getElementById('installBtn');
 window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
-    if (installBtn) installBtn.style.display = 'inline-block';
+    if (installBtn) installBtn.style.display = 'block';
 });
 
 if (installBtn) {
@@ -22,11 +22,14 @@ if (installBtn) {
     });
 }
 
-// 2. Real-time Connection with Firebase Realtime Database
+// 2. Firebase Connection & State
 const FIREBASE_DB_URL = "https://firebaseio.com";
 
 let currentUser = localStorage.getItem('havix_user') || '';
 let selectedTarget = 'ALL';
+let showStarredOnly = false;
+let starredIds = new Set(JSON.parse(localStorage.getItem('havix_starred') || '[]'));
+let mySavedContacts = JSON.parse(localStorage.getItem('havix_my_contacts') || '[]');
 let renderedIds = new Set();
 let isFirstLoad = true;
 let mediaRecorder = null;
@@ -38,6 +41,118 @@ const chatBox = document.getElementById('chat-box');
 const currentUserDisplay = document.getElementById('current-user-display');
 const messagesContainer = document.getElementById('messages-container');
 const contactSelect = document.getElementById('contact-select');
+
+// 3-Dots Menu Toggle & Actions
+function toggleMainMenu() {
+    const menu = document.getElementById('main-dropdown-menu');
+    menu.style.display = (menu.style.display === 'none' || menu.style.display === '') ? 'flex' : 'none';
+}
+
+document.addEventListener('click', (e) => {
+    const menu = document.getElementById('main-dropdown-menu');
+    const btn = document.getElementById('menu-dots-btn');
+    if (menu && btn && !menu.contains(e.target) && e.target !== btn) {
+        menu.style.display = 'none';
+    }
+});
+
+function menuAction(action) {
+    toggleMainMenu();
+    if (action === 'new_contact') {
+        openAddContactBox();
+    } else if (action === 'broadcast') {
+        if (contactSelect) {
+            contactSelect.value = 'ALL';
+            selectChatTarget();
+        }
+        alert("Nouvelle diffusion active : votre message sera envoyé à tous les membres du groupe HAVIX.");
+    } else if (action === 'linked_devices') {
+        const url = "https://github.io";
+        alert("Appareils connectés :\nOuvrez ce lien sur votre ordinateur ou téléphone pour synchroniser vos messages en direct :\n" + url);
+    } else if (action === 'starred') {
+        showStarredOnly = true;
+        document.getElementById('filter-banner').style.display = 'flex';
+        reloadChatView();
+    } else if (action === 'mark_read') {
+        showStarredOnly = false;
+        document.getElementById('filter-banner').style.display = 'none';
+        reloadChatView();
+        alert("Tous les messages sont marqués comme lus ✅");
+    }
+}
+
+// Add Contact (+) Box Controls
+function openAddContactBox() {
+    if (!currentUser) {
+        alert("Entrez d'abord votre nom et cliquez sur Join Chat.");
+        return;
+    }
+    const box = document.getElementById('add-contact-box');
+    if (box) {
+        box.style.display = 'block';
+        document.getElementById('new-contact-name').focus();
+    }
+}
+
+function closeAddContactBox() {
+    const box = document.getElementById('add-contact-box');
+    if (box) box.style.display = 'none';
+}
+
+async function saveNewContact() {
+    const nameInput = document.getElementById('new-contact-name');
+    const phoneInput = document.getElementById('new-contact-phone');
+    const name = nameInput.value.trim();
+    let phone = phoneInput.value.trim().replace(/\D/g, '');
+
+    if (!name) {
+        alert("Veuillez entrer le nom du contact.");
+        return;
+    }
+    if (phone.length === 8) {
+        phone = "257" + phone;
+    }
+
+    // Save locally and in Firebase
+    mySavedContacts = mySavedContacts.filter(c => c.name.toLowerCase() !== name.toLowerCase());
+    mySavedContacts.push({ name: name, phone: phone });
+    localStorage.setItem('havix_my_contacts', JSON.stringify(mySavedContacts));
+
+    await registerUserInFirebase(name);
+
+    nameInput.value = '';
+    phoneInput.value = '';
+    closeAddContactBox();
+
+    await loadContactsFromFirebase();
+    contactSelect.value = name;
+    selectChatTarget();
+
+    if (phone) {
+        const appUrl = "https://github.io";
+        const msg = encodeURIComponent(`Bonjour ${name}, rejoins-moi sur HAVIX Live Chat : ${appUrl}`);
+        if (confirm(`Contact "${name}" ajouté ! Voulez-vous aussi lui envoyer le lien HAVIX sur WhatsApp ?`)) {
+            window.open(`https://wa.me{phone}?text=${msg}`, "_blank");
+        }
+    }
+}
+
+function clearStarFilter() {
+    showStarredOnly = false;
+    document.getElementById('filter-banner').style.display = 'none';
+    reloadChatView();
+}
+
+function toggleStarMessage(msgId, btnElement) {
+    if (starredIds.has(msgId)) {
+        starredIds.delete(msgId);
+        btnElement.textContent = '☆';
+    } else {
+        starredIds.add(msgId);
+        btnElement.textContent = '⭐';
+    }
+    localStorage.setItem('havix_starred', JSON.stringify(Array.from(starredIds)));
+}
 
 function playNotificationSound() {
     try {
@@ -59,7 +174,6 @@ function getCurrentTime() {
     return now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
 }
 
-// Register current user in Firebase contacts list (safe alphanumeric key)
 async function registerUserInFirebase(name) {
     if (!name) return;
     const safeKey = name.toLowerCase().replace(/[^a-z0-9]/g, '_');
@@ -69,12 +183,9 @@ async function registerUserInFirebase(name) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name: name, lastSeen: Date.now() })
         });
-    } catch (err) {
-        console.error("User registration error:", err);
-    }
+    } catch (err) {}
 }
 
-// Load available HAVIX contacts into the dropdown
 async function loadContactsFromFirebase() {
     if (!currentUser || !contactSelect) return;
     try {
@@ -82,30 +193,41 @@ async function loadContactsFromFirebase() {
         const data = await response.json();
         const previousValue = contactSelect.value || 'ALL';
 
-        contactSelect.innerHTML = '<option value="ALL">🌍 Group Chat (Everyone)</option>';
+        const namesMap = new Map();
+        mySavedContacts.forEach(c => {
+            if (c.name && c.name !== currentUser) namesMap.set(c.name.toLowerCase(), c.name);
+        });
         if (data) {
             Object.values(data).forEach((user) => {
                 if (user && user.name && user.name !== currentUser) {
-                    const opt = document.createElement('option');
-                    opt.value = user.name;
-                    opt.textContent = `👤 ${user.name}`;
-                    contactSelect.appendChild(opt);
+                    namesMap.set(user.name.toLowerCase(), user.name);
                 }
             });
         }
+
+        contactSelect.innerHTML = '<option value="ALL">📢 Nouvelle diffusion / Groupe (Tous)</option>';
+        namesMap.forEach((displayName) => {
+            const opt = document.createElement('option');
+            opt.value = displayName;
+            opt.textContent = `👤 ${displayName}`;
+            contactSelect.appendChild(opt);
+        });
+
         contactSelect.value = previousValue;
         if (!contactSelect.value) contactSelect.value = 'ALL';
-    } catch (err) {
-        console.error("Contacts load error:", err);
-    }
+    } catch (err) {}
 }
 
-function selectChatTarget() {
-    selectedTarget = contactSelect.value;
+function reloadChatView() {
     renderedIds.clear();
     isFirstLoad = true;
     messagesContainer.innerHTML = '';
     loadMessagesFromFirebase();
+}
+
+function selectChatTarget() {
+    selectedTarget = contactSelect.value;
+    reloadChatView();
 }
 
 function updateUI() {
@@ -115,18 +237,14 @@ function updateUI() {
         currentUserDisplay.textContent = currentUser;
         registerUserInFirebase(currentUser);
         loadContactsFromFirebase();
-        renderedIds.clear();
-        isFirstLoad = true;
-        messagesContainer.innerHTML = '';
-        loadMessagesFromFirebase();
+        reloadChatView();
     } else {
         loginBox.style.display = 'block';
         chatBox.style.display = 'none';
     }
 }
 
-function loginUser(event) {
-    event.preventDefault();
+function loginUser() {
     const usernameInput = document.getElementById('login-username').value.trim();
     if (usernameInput) {
         currentUser = usernameInput;
@@ -142,7 +260,6 @@ function logoutUser() {
     updateUI();
 }
 
-// Pick phone contact on Android Google Chrome & open WhatsApp with +257 support
 async function invitePhoneContacts() {
     const appUrl = "https://github.io";
     const message = encodeURIComponent("Hello! Join me on HAVIX Live Chat here: " + appUrl);
@@ -158,18 +275,11 @@ async function invitePhoneContacts() {
                 window.open(`https://wa.me{phone}?text=${message}`, "_blank");
                 return;
             }
-        } catch (err) {
-            console.log("Contact picker cancelled:", err);
-        }
+        } catch (err) {}
     }
     window.open(`https://wa.me{message}`, "_blank");
 }
 
-function shareOnWhatsApp() {
-    invitePhoneContacts();
-}
-
-// Render a single message bubble without wiping existing audio/messages
 function appendMessageBubble(id, msg) {
     if (renderedIds.has(id)) return;
     renderedIds.add(id);
@@ -183,107 +293,3 @@ function appendMessageBubble(id, msg) {
 
     let contentHtml = '';
     if (msg.type === 'image' && msg.media) {
-        contentHtml = `<img src="${msg.media}" alt="Shared photo" class="chat-img">`;
-    } else if (msg.type === 'audio' && msg.media) {
-        contentHtml = `<audio controls preload="metadata" src="${msg.media}" class="chat-audio"></audio>`;
-    } else {
-        contentHtml = `<p>${msg.text || ''}</p>`;
-    }
-
-    const recipientTag = (msg.to && msg.to !== 'ALL') ? ` → ${msg.to}` : '';
-    div.innerHTML = `<strong>${msg.sender}${recipientTag}</strong>${contentHtml}<span class="msg-time">${msg.time}</span>`;
-    messagesContainer.appendChild(div);
-    messagesContainer.scrollTop = messagesContainer.scrollHeight;
-}
-
-// Push message to Firebase and show immediately
-async function pushPayloadToFirebase(payload) {
-    const tempId = 'local_' + Date.now() + '_' + Math.random();
-    appendMessageBubble(tempId, payload);
-
-    try {
-        const res = await fetch(`${FIREBASE_DB_URL}/messages.json`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-        const saved = await res.json();
-        if (saved && saved.name) {
-            renderedIds.add(saved.name);
-        }
-    } catch (err) {
-        console.error("Failed to send message:", err);
-    }
-}
-
-// Send text message
-async function sendMessage(event) {
-    event.preventDefault();
-    const msgInput = document.getElementById('message-input');
-    const text = msgInput.value.trim();
-    if (!text) return;
-
-    msgInput.value = '';
-    await pushPayloadToFirebase({
-        sender: currentUser,
-        to: selectedTarget,
-        type: 'text',
-        text: text,
-        time: getCurrentTime(),
-        timestamp: Date.now()
-    });
-}
-
-// Compress and send image
-function sendImage(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = function (e) {
-        const img = new Image();
-        img.onload = async function () {
-            const canvas = document.createElement('canvas');
-            const maxWidth = 450;
-            const scale = Math.min(1, maxWidth / img.width);
-            canvas.width = img.width * scale;
-            canvas.height = img.height * scale;
-
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.6);
-
-            await pushPayloadToFirebase({
-                sender: currentUser,
-                to: selectedTarget,
-                type: 'image',
-                media: compressedDataUrl,
-                time: getCurrentTime(),
-                timestamp: Date.now()
-            });
-        };
-        img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-    event.target.value = '';
-}
-
-// Record and send voice message
-async function toggleVoiceRecording() {
-    const voiceBtn = document.getElementById('voice-btn');
-
-    if (!isRecording) {
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
-            mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-            audioChunks = [];
-
-            mediaRecorder.ondataavailable = (e) => {
-                if (e.data && e.data.size > 0) audioChunks.push(e.data);
-            };
-
-            mediaRecorder.onstop = () => {
-                const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
-                const reader = new FileReader();
-                reader.onloadend = async () => {

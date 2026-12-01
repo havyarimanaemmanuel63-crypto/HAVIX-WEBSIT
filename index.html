@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HAVIX | Connect. Communicate. Grow.</title>
-    <meta name="description" content="HAVIX is a modern platform that helps students and communities connect and communicate on mobile and desktop.">
+    <meta name="description" content="HAVIX mobile and web messaging platform.">
     <meta name="theme-color" content="#128c7e">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=3">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
@@ -18,90 +18,102 @@
             <img src="icon.svg" alt="HAVIX Logo" width="34" height="34">
             <span>HAVIX</span>
         </div>
-        <nav>
-            <a href="#chat-app">Chat</a>
-            <a href="#about">About</a>
-            <a href="#services">Services</a>
-            <a href="icon.svg" download="HAVIX-Logo.svg">Logo</a>
-        </nav>
-    </header>
+        <div style="display:flex; align-items:center; gap:10px; position:relative;">
+            <nav>
+                <a href="#chat-app">Chat</a>
+                <a href="#about">About</a>
+            </nav>
+            <!-- '+' Button to Add New Contact -->
+            <button type="button" onclick="openAddContactBox()" style="background:#25d366; color:#ffffff; border:none; border-radius:50%; width:34px; height:34px; font-size:1.4rem; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center;" title="Nouveau contact">+</button>
 
-    <section id="home" class="hero">
-        <h1>WELCOME TO HAVIX</h1>
-        <p>Connect. Communicate. Grow.</p>
-        <a href="#chat-app" class="btn">Open Messaging</a>
-        <br>
-        <button id="installBtn" class="btn" style="display:none; background-color:#25d366; color:#ffffff; margin-top:12px;">
-            📲 Install HAVIX App
-        </button>
-    </section>
+            <!-- WhatsApp-style 3-dots menu button -->
+            <button type="button" id="menu-dots-btn" onclick="toggleMainMenu()" style="background:none; border:none; color:#ffffff; font-size:1.6rem; cursor:pointer; padding:0 6px;" title="Menu">⋮</button>
+
+            <!-- Dropdown Menu -->
+            <div id="main-dropdown-menu" class="dropdown-menu" style="display:none;">
+                <button type="button" onclick="menuAction('new_contact')">👤 Nouveau contact</button>
+                <button type="button" onclick="menuAction('broadcast')">📢 Nouvelle diffusion</button>
+                <button type="button" onclick="menuAction('linked_devices')">💻 Appareils connectés</button>
+                <button type="button" onclick="menuAction('starred')">⭐ Messages importants</button>
+                <button type="button" onclick="menuAction('mark_read')">✅ Tout lire</button>
+                <button type="button" id="installBtn" style="display:none; color:#16a34a; font-weight:bold;">📲 Installer HAVIX</button>
+            </div>
+        </div>
+    </header>
 
     <main>
         <section id="chat-app" class="card-section">
             <h2>💬 HAVIX Live Chat</h2>
 
             <div id="login-box">
-                <p>Enter your name to join HAVIX and see your contacts:</p>
-                <form class="contact-form" onsubmit="loginUser(event)">
-                    <input type="text" id="login-username" placeholder="Your name (e.g., Emmanuel)" required>
-                    <button type="submit" class="btn">Join Chat</button>
-                </form>
+                <p>Enter your name to join HAVIX:</p>
+                <div class="contact-form">
+                    <input type="text" id="login-username" placeholder="Your name (e.g., Emmanuel)">
+                    <button type="button" class="btn" onclick="loginUser()">Join Chat</button>
+                </div>
             </div>
 
             <div id="chat-box" style="display: none;">
                 <div class="user-bar">
                     <span>Me: <strong id="current-user-display"></strong></span>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <button type="button" onclick="invitePhoneContacts()" style="background:#25d366; color:#fff; border:none; padding:0.4rem 0.8rem; border-radius:6px; cursor:pointer; font-weight:bold;">+ Phone Contact</button>
+                        <button type="button" onclick="openAddContactBox()" style="background:#0284c7; color:#fff; border:none; padding:0.4rem 0.8rem; border-radius:6px; cursor:pointer; font-weight:bold;">+ Contact</button>
+                        <button type="button" onclick="invitePhoneContacts()" style="background:#25d366; color:#fff; border:none; padding:0.4rem 0.8rem; border-radius:6px; cursor:pointer; font-weight:bold;">WhatsApp</button>
                         <button type="button" class="btn-logout" onclick="logoutUser()">Logout</button>
                     </div>
                 </div>
 
-                <!-- Contacts / Chat Room Selector -->
-                <div style="margin-bottom: 1rem;">
-                    <label for="contact-select" style="font-weight:bold; display:block; margin-bottom:4px;">Select who to message:</label>
-                    <select id="contact-select" onchange="selectChatTarget()" style="width:100%; padding:0.75rem; border:1px solid #cbd5e1; border-radius:8px; font-size:1rem; background:#f8fafc;">
-                        <option value="ALL">🌍 Group Chat (Everyone)</option>
+                <!-- Add New Contact Modal/Card (hidden until '+' is clicked) -->
+                <div id="add-contact-box" style="display:none; background:#f0f9ff; border:1px solid #bae6fd; padding:1rem; border-radius:8px; margin-bottom:1rem;">
+                    <h3 style="margin-bottom:0.5rem; color:#0f172a;">➕ Ajouter un contact</h3>
+                    <div class="contact-form" style="margin-top:0;">
+                        <input type="text" id="new-contact-name" placeholder="Nom du contact (ex: Primitive)">
+                        <input type="tel" id="new-contact-phone" placeholder="Téléphone (ex: 79123456 - optionnel)">
+                        <div style="display:flex; gap:8px;">
+                            <button type="button" class="btn" onclick="saveNewContact()" style="flex:1;">Enregistrer</button>
+                            <button type="button" onclick="closeAddContactBox()" style="background:#94a3b8; color:#fff; border:none; padding:0.8rem 1rem; border-radius:8px; cursor:pointer; font-weight:bold;">Annuler</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contact / Broadcast Selector -->
+                <div style="margin-bottom: 0.75rem; display:flex; gap:8px;">
+                    <select id="contact-select" onchange="selectChatTarget()" style="flex:1; padding:0.75rem; border:1px solid #cbd5e1; border-radius:8px; font-size:1rem; background:#f8fafc;">
+                        <option value="ALL">📢 Nouvelle diffusion / Groupe (Tous)</option>
                     </select>
+                    <button type="button" onclick="openAddContactBox()" style="background:#25d366; color:#fff; border:none; border-radius:8px; padding:0 1rem; font-size:1.3rem; font-weight:bold; cursor:pointer;" title="Ajouter un contact">+</button>
+                </div>
+
+                <!-- Filter indicator for Important Messages -->
+                <div id="filter-banner" style="display:none; background:#fef9c3; padding:0.5rem 0.8rem; border-radius:6px; margin-bottom:0.75rem; justify-content:space-between; align-items:center;">
+                    <span>⭐ Affichage des messages importants</span>
+                    <button type="button" onclick="clearStarFilter()" style="border:none; background:#eab308; color:#fff; padding:2px 8px; border-radius:4px; cursor:pointer;">Afficher tout</button>
                 </div>
 
                 <div id="messages-container" class="messages-area"></div>
 
-                <form class="chat-form" onsubmit="sendMessage(event)">
-                    <label for="image-input" class="btn-media" title="Send Image">📷</label>
+                <!-- Text, Image, and Voice Input Bar -->
+                <div class="chat-form">
+                    <label for="image-input" class="btn-media" title="Send Photo">📷</label>
                     <input type="file" id="image-input" accept="image/*" style="display:none;" onchange="sendImage(event)">
-                    <button type="button" id="voice-btn" class="btn-media" onclick="toggleVoiceRecording()" title="Record Voice Message">🎤</button>
-                    <input type="text" id="message-input" placeholder="Write a message...">
-                    <button type="submit" class="btn">Send</button>
-                </form>
+                    <button type="button" id="voice-btn" class="btn-media" onclick="toggleVoiceRecording()" title="Record Voice">🎤</button>
+                    <input type="text" id="message-input" placeholder="Write a message..." onkeypress="if(event.key==='Enter') sendMessage()">
+                    <button type="button" class="btn" onclick="sendMessage()">Send</button>
+                </div>
             </div>
         </section>
 
         <section id="about" class="card-section">
             <h2>About HAVIX</h2>
-            <p>HAVIX is a platform designed to help students and communities connect and communicate seamlessly on mobile and desktop.</p>
-        </section>
-
-        <section id="services" class="card-section">
-            <h2>Our Services</h2>
-            <div class="services-grid">
-                <div class="service-box">
-                    <h3>Direct &amp; Group Messaging</h3>
-                    <p>Send instant messages, photos, and voice notes to your contacts.</p>
-                </div>
-                <div class="service-box">
-                    <h3>Community Groups</h3>
-                    <p>Join your study community and share ideas together.</p>
-                </div>
-            </div>
+            <p>HAVIX connects communities across Burundi and beyond with instant text, photo, and voice messaging.</p>
         </section>
     </main>
 
     <footer>
-        <p>&copy; 2026 HAVIX | Built by Emmanuel Havyarimana - Bujumbura</p>
+        <p>&copy; 2026 HAVIX | Emmanuel Havyarimana - Bujumbura</p>
         <a href="havix.html">Offline Version (Xender)</a>
     </footer>
 
-    <script src="script.js"></script>
+    <script src="script.js?v=3"></script>
 </body>
 </html>
