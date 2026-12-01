@@ -1,4 +1,4 @@
-// 1. PWA & Mobile App Installation
+// 1. PWA & Mobile App Installation for Google Chrome
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js');
 }
@@ -86,11 +86,34 @@ function logoutUser() {
     updateUI();
 }
 
-// Share HAVIX link via WhatsApp
-function shareOnWhatsApp() {
+// Pick phone contact on Android Google Chrome & open WhatsApp with +257 support
+async function invitePhoneContacts() {
     const appUrl = "https://github.io";
-    const text = encodeURIComponent("Welcome to HAVIX! Join our mobile chat here: " + appUrl);
-    window.open("https://wa.me" + text, "_blank");
+    const message = encodeURIComponent("Hello! Join me on HAVIX Live Chat here: " + appUrl);
+
+    if ('contacts' in navigator && 'ContactsManager' in window) {
+        try {
+            const contacts = await navigator.contacts.select(['name', 'tel'], { multiple: false });
+            if (contacts.length > 0 && contacts[0].tel && contacts[0].tel.length > 0) {
+                let phone = contacts[0].tel[0].replace(/\D/g, '');
+                // Automatically prepend Burundi country code (257) for 8-digit local numbers
+                if (phone.length === 8) {
+                    phone = "257" + phone;
+                }
+                window.open(`https://wa.me{phone}?text=${message}`, "_blank");
+                return;
+            }
+        } catch (err) {
+            console.log("Contact picker cancelled or unavailable:", err);
+        }
+    }
+    // Fallback: open WhatsApp contact & group selector directly
+    window.open(`https://wa.me{message}`, "_blank");
+}
+
+// Keep backward compatibility if shareOnWhatsApp is called
+function shareOnWhatsApp() {
+    invitePhoneContacts();
 }
 
 // Helper to push any message object to Firebase
@@ -120,7 +143,7 @@ async function sendMessage(event) {
     });
 }
 
-// Compress and send image
+// Compress and send image from phone camera or gallery
 function sendImage(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -244,6 +267,7 @@ async function loadMessagesFromFirebase() {
     }
 }
 
+// Auto-refresh every 3 seconds
 setInterval(() => {
     if (currentUser) loadMessagesFromFirebase();
 }, 3000);
