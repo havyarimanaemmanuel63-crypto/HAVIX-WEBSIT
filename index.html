@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HAVIX | Connect. Communicate. Grow.</title>
-    <meta name="description" content="HAVIX est une plateforme moderne qui aide les étudiants et les communautés à se connecter et communiquer.">
+    <meta name="description" content="HAVIX est une plateforme moderne de communication mobile et web.">
     <meta name="theme-color" content="#0284c7">
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
@@ -14,30 +14,55 @@
     <header>
         <div class="logo">HAVIX</div>
         <nav>
-            <a href="#home">Home</a>
+            <a href="#chat-app">Chat</a>
             <a href="#about">About</a>
             <a href="#services">Services</a>
-            <a href="#contact">Contact</a>
+            <a href="icon.svg" download="HAVIX-Icon.svg">Icône</a>
         </nav>
     </header>
 
+    <section id="home" class="hero">
+        <h1>WELCOME TO HAVIX</h1>
+        <p>Connect. Communicate. Grow.</p>
+        <a href="#chat-app" class="btn">Ouvrir la messagerie</a>
+        <br>
+        <button id="installBtn" class="btn" style="display:none; background-color:#22c55e; color:#ffffff; margin-top:12px;">
+            📲 Installer l'application HAVIX
+        </button>
+    </section>
+
     <main>
-        <section id="home" class="hero">
-            <h1>WELCOME TO HAVIX</h1>
-            <p>Connect. Communicate. Grow.</p>
-            <a href="#contact" class="btn">Get Started</a>
-            <br>
-            <button id="installBtn" class="btn" style="display:none; background-color:#22c55e; color:#ffffff; margin-top:12px;">
-                📲 Installer l'application HAVIX
-            </button>
+        <section id="chat-app" class="card-section">
+            <h2>💬 Messagerie HAVIX</h2>
+
+            <!-- Formulaire de connexion -->
+            <div id="login-box">
+                <p>Entrez votre nom pour commencer à discuter :</p>
+                <form class="contact-form" onsubmit="loginUser(event)">
+                    <input type="text" id="login-username" placeholder="Votre nom (ex: Emmanuel)" required>
+                    <button type="submit" class="btn">Entrer dans le Chat</button>
+                </form>
+            </div>
+
+            <!-- Espace de discussion -->
+            <div id="chat-box" style="display: none;">
+                <div class="user-bar">
+                    <span>Connecté : <strong id="current-user-display"></strong></span>
+                    <button type="button" class="btn-logout" onclick="logoutUser()">Quitter</button>
+                </div>
+
+                <div id="messages-container" class="messages-area"></div>
+
+                <form class="chat-form" onsubmit="sendMessage(event)">
+                    <input type="text" id="message-input" placeholder="Écrire un message..." required>
+                    <button type="submit" class="btn">Envoyer</button>
+                </form>
+            </div>
         </section>
 
         <section id="about" class="card-section">
             <h2>About HAVIX</h2>
-            <p>HAVIX is a platform that helps people connect and communicate seamlessly on mobile and desktop.</p>
-
-            <h2>Our Mission</h2>
-            <p>Our mission is to help people communicate and grow together across communities.</p>
+            <p>HAVIX est une plateforme conçue pour aider les étudiants et les communautés à se connecter et communiquer sur mobile et ordinateur.</p>
         </section>
 
         <section id="services" class="card-section">
@@ -45,24 +70,13 @@
             <div class="services-grid">
                 <div class="service-box">
                     <h3>Direct Messaging</h3>
-                    <p>Send fast and reliable messages to stay in touch with friends.</p>
+                    <p>Envoyez des messages instantanés à vos amis et collègues.</p>
                 </div>
                 <div class="service-box">
                     <h3>Community Groups</h3>
-                    <p>Create study and communication groups to collaborate and grow.</p>
+                    <p>Rejoignez votre communauté d'étude et partagez vos idées.</p>
                 </div>
             </div>
-        </section>
-
-        <section id="contact" class="card-section">
-            <h2>Join &amp; Contact HAVIX</h2>
-            <p>Create your local account below to join the HAVIX community:</p>
-            <form class="contact-form" onsubmit="inscrireUtilisateur(event)">
-                <input type="text" id="username" placeholder="Your Username" required>
-                <input type="email" id="email" placeholder="Your Email" required>
-                <button type="submit" class="btn">Join HAVIX</button>
-            </form>
-            <p id="confirmation" style="margin-top: 12px; color: #16a34a; font-weight: bold; display: none;"></p>
         </section>
     </main>
 
@@ -71,36 +85,6 @@
         <a href="havix.html">Version hors-ligne (Xender)</a>
     </footer>
 
-    <script>
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('./sw.js');
-        }
-
-        let deferredPrompt;
-        const installBtn = document.getElementById('installBtn');
-
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredPrompt = e;
-            installBtn.style.display = 'inline-block';
-        });
-
-        installBtn.addEventListener('click', async () => {
-            if (deferredPrompt) {
-                deferredPrompt.prompt();
-                deferredPrompt = null;
-                installBtn.style.display = 'none';
-            }
-        });
-
-        function inscrireUtilisateur(event) {
-            event.preventDefault();
-            const nom = document.getElementById('username').value;
-            const msg = document.getElementById('confirmation');
-            msg.textContent = "Bienvenue sur HAVIX, " + nom + " ! Votre compte est prêt.";
-            msg.style.display = 'block';
-        }
-    </script>
-
+    <script src="script.js"></script>
 </body>
 </html>
