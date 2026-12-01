@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HAVIX | Connect. Communicate. Grow.</title>
     <meta name="theme-color" content="#128c7e">
-    <link rel="stylesheet" href="style.css?v=8">
+    <link rel="stylesheet" href="style.css?v=9">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
 </head>
@@ -38,14 +38,12 @@
         <section id="chat-app" class="card-section">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:0.75rem;">
                 <h2 style="margin-bottom:0;">💬 HAVIX Live Chat</h2>
-                <!-- Audio & Video Call Buttons -->
                 <div style="display:flex; gap:8px;">
-                    <button type="button" onclick="startCall(false)" style="background:#0284c7; color:#ffffff; border:none; padding:0.5rem 0.9rem; border-radius:8px; cursor:pointer; font-weight:bold; font-size:0.95rem;" title="Appel Audio">📞 Audio</button>
-                    <button type="button" onclick="startCall(true)" style="background:#16a34a; color:#ffffff; border:none; padding:0.5rem 0.9rem; border-radius:8px; cursor:pointer; font-weight:bold; font-size:0.95rem;" title="Appel Vidéo">📹 Vidéo</button>
+                    <button type="button" onclick="startCall(false)" style="background:#0284c7; color:#ffffff; border:none; padding:0.5rem 0.9rem; border-radius:8px; cursor:pointer; font-weight:bold; font-size:0.95rem;">📞 Audio</button>
+                    <button type="button" onclick="startCall(true)" style="background:#16a34a; color:#ffffff; border:none; padding:0.5rem 0.9rem; border-radius:8px; cursor:pointer; font-weight:bold; font-size:0.95rem;">📹 Vidéo</button>
                 </div>
             </div>
 
-            <!-- Live Audio / Video Call Container (hidden until call starts) -->
             <div id="call-container" style="display:none; background:#0f172a; border-radius:10px; padding:0.75rem; margin-bottom:1rem; color:#ffffff;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
                     <span id="call-title" style="font-weight:bold;">📞 Appel en cours...</span>
@@ -90,7 +88,6 @@
 
                 <div id="messages-container" class="messages-area"></div>
 
-                <!-- Stickers & Emblems Panel -->
                 <div id="sticker-panel" style="display:none; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:0.75rem; margin-bottom:0.65rem;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
                         <strong style="font-size:0.9rem; color:#475569;">Autocollants &amp; Emblèmes</strong>
@@ -106,3 +103,5 @@
                         <button type="button" onclick="sendSticker('🔥')" style="background:none; border:none; cursor:pointer;">🔥</button>
                         <button type="button" onclick="sendSticker('🎉')" style="background:none; border:none; cursor:pointer;">🎉</button>
                         <button type="button" onclick="sendSticker('🤝')" style="background:none; border:none; cursor:pointer;">🤝</button>
+                        <button type="button" onclick="sendSticker('🌟')" style="background:none; border:none; cursor:pointer;">🌟</button>
+                        <button type="button" onclick="sendSticker('🎓')" style="background:none; border:none; cursor:pointer;">🎓</button>
