@@ -5,19 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HAVIX | Connect. Communicate. Grow.</title>
     <meta name="description" content="HAVIX est une plateforme moderne de communication mobile et web.">
-    <meta name="theme-color" content="#0284c7">
+    <meta name="theme-color" content="#128c7e">
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="apple-touch-icon" href="icon.svg">
 </head>
 <body>
 
     <header>
-        <div class="logo">HAVIX</div>
+        <div class="logo" style="display:flex; align-items:center; gap:10px;">
+            <img src="icon.svg" alt="HAVIX Logo" width="34" height="34">
+            <span>HAVIX</span>
+        </div>
         <nav>
             <a href="#chat-app">Chat</a>
             <a href="#about">About</a>
             <a href="#services">Services</a>
-            <a href="icon.svg" download="HAVIX-Icon.svg">Icône</a>
+            <a href="icon.svg" download="HAVIX-Logo.svg">Logo</a>
         </nav>
     </header>
 
@@ -26,7 +31,7 @@
         <p>Connect. Communicate. Grow.</p>
         <a href="#chat-app" class="btn">Ouvrir la messagerie</a>
         <br>
-        <button id="installBtn" class="btn" style="display:none; background-color:#22c55e; color:#ffffff; margin-top:12px;">
+        <button id="installBtn" class="btn" style="display:none; background-color:#25d366; color:#ffffff; margin-top:12px;">
             📲 Installer l'application HAVIX
         </button>
     </section>
@@ -35,7 +40,6 @@
         <section id="chat-app" class="card-section">
             <h2>💬 Messagerie HAVIX</h2>
 
-            <!-- Formulaire de connexion -->
             <div id="login-box">
                 <p>Entrez votre nom pour commencer à discuter :</p>
                 <form class="contact-form" onsubmit="loginUser(event)">
@@ -44,7 +48,6 @@
                 </form>
             </div>
 
-            <!-- Espace de discussion -->
             <div id="chat-box" style="display: none;">
                 <div class="user-bar">
                     <span>Connecté : <strong id="current-user-display"></strong></span>
