@@ -41,7 +41,7 @@
             <h2>💬 HAVIX Live Chat</h2>
 
             <div id="login-box">
-                <p>Enter your name to start chatting:</p>
+                <p>Enter your name to join HAVIX and see your contacts:</p>
                 <form class="contact-form" onsubmit="loginUser(event)">
                     <input type="text" id="login-username" placeholder="Your name (e.g., Emmanuel)" required>
                     <button type="submit" class="btn">Join Chat</button>
@@ -50,11 +50,19 @@
 
             <div id="chat-box" style="display: none;">
                 <div class="user-bar">
-                    <span>Online: <strong id="current-user-display"></strong></span>
-                    <div style="display:flex; gap:8px;">
-                        <button type="button" onclick="shareOnWhatsApp()" style="background:#25d366; color:#fff; border:none; padding:0.4rem 0.8rem; border-radius:6px; cursor:pointer; font-weight:bold;">WhatsApp</button>
+                    <span>Me: <strong id="current-user-display"></strong></span>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" onclick="invitePhoneContacts()" style="background:#25d366; color:#fff; border:none; padding:0.4rem 0.8rem; border-radius:6px; cursor:pointer; font-weight:bold;">+ Phone Contact</button>
                         <button type="button" class="btn-logout" onclick="logoutUser()">Logout</button>
                     </div>
+                </div>
+
+                <!-- Contacts / Chat Room Selector -->
+                <div style="margin-bottom: 1rem;">
+                    <label for="contact-select" style="font-weight:bold; display:block; margin-bottom:4px;">Select who to message:</label>
+                    <select id="contact-select" onchange="selectChatTarget()" style="width:100%; padding:0.75rem; border:1px solid #cbd5e1; border-radius:8px; font-size:1rem; background:#f8fafc;">
+                        <option value="ALL">🌍 Group Chat (Everyone)</option>
+                    </select>
                 </div>
 
                 <div id="messages-container" class="messages-area"></div>
@@ -63,7 +71,7 @@
                     <label for="image-input" class="btn-media" title="Send Image">📷</label>
                     <input type="file" id="image-input" accept="image/*" style="display:none;" onchange="sendImage(event)">
                     <button type="button" id="voice-btn" class="btn-media" onclick="toggleVoiceRecording()" title="Record Voice Message">🎤</button>
-                    <input type="text" id="message-input" placeholder="Write a message..." required>
+                    <input type="text" id="message-input" placeholder="Write a message...">
                     <button type="submit" class="btn">Send</button>
                 </form>
             </div>
@@ -78,8 +86,8 @@
             <h2>Our Services</h2>
             <div class="services-grid">
                 <div class="service-box">
-                    <h3>Direct Messaging</h3>
-                    <p>Send instant messages, photos, and voice notes to your friends and classmates.</p>
+                    <h3>Direct &amp; Group Messaging</h3>
+                    <p>Send instant messages, photos, and voice notes to your contacts.</p>
                 </div>
                 <div class="service-box">
                     <h3>Community Groups</h3>

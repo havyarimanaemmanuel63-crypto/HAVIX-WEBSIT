@@ -26,7 +26,9 @@ if (installBtn) {
 const FIREBASE_DB_URL = "https://firebaseio.com";
 
 let currentUser = localStorage.getItem('havix_user') || '';
-let lastMessageCount = 0;
+let selectedTarget = 'ALL'; // 'ALL' for Group Chat, or specific contact name
+let renderedIds = new Set();
+let isFirstLoad = true;
 let mediaRecorder = null;
 let audioChunks = [];
 let isRecording = false;
@@ -35,8 +37,8 @@ const loginBox = document.getElementById('login-box');
 const chatBox = document.getElementById('chat-box');
 const currentUserDisplay = document.getElementById('current-user-display');
 const messagesContainer = document.getElementById('messages-container');
+const contactSelect = document.getElementById('contact-select');
 
-// Notification sound for incoming messages
 function playNotificationSound() {
     try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -57,11 +59,65 @@ function getCurrentTime() {
     return now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
 }
 
+// Register current user in Firebase contacts list
+async function registerUserInFirebase(name) {
+    if (!name) return;
+    const safeKey = name.replace(/[.#$\[\]\/]/g, '_');
+    try {
+        await fetch(`${FIREBASE_DB_URL}/users/${safeKey}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: name, lastSeen: Date.now() })
+        });
+    } catch (err) {
+        console.error("User registration error:", err);
+    }
+}
+
+// Load available HAVIX contacts into the dropdown
+async function loadContactsFromFirebase() {
+    if (!currentUser || !contactSelect) return;
+    try {
+        const response = await fetch(`${FIREBASE_DB_URL}/users.json`);
+        const data = await response.json();
+        const previousValue = contactSelect.value || 'ALL';
+
+        contactSelect.innerHTML = '<option value="ALL">🌍 Group Chat (Everyone)</option>';
+        if (data) {
+            Object.values(data).forEach((user) => {
+                if (user && user.name && user.name !== currentUser) {
+                    const opt = document.createElement('option');
+                    opt.value = user.name;
+                    opt.textContent = `👤 ${user.name}`;
+                    contactSelect.appendChild(opt);
+                }
+            });
+        }
+        contactSelect.value = previousValue;
+        if (!contactSelect.value) contactSelect.value = 'ALL';
+    } catch (err) {
+        console.error("Contacts load error:", err);
+    }
+}
+
+function selectChatTarget() {
+    selectedTarget = contactSelect.value;
+    renderedIds.clear();
+    isFirstLoad = true;
+    messagesContainer.innerHTML = '';
+    loadMessagesFromFirebase();
+}
+
 function updateUI() {
     if (currentUser) {
         loginBox.style.display = 'none';
         chatBox.style.display = 'block';
         currentUserDisplay.textContent = currentUser;
+        registerUserInFirebase(currentUser);
+        loadContactsFromFirebase();
+        renderedIds.clear();
+        isFirstLoad = true;
+        messagesContainer.innerHTML = '';
         loadMessagesFromFirebase();
     } else {
         loginBox.style.display = 'block';
@@ -82,7 +138,7 @@ function loginUser(event) {
 function logoutUser() {
     localStorage.removeItem('havix_user');
     currentUser = '';
-    lastMessageCount = 0;
+    renderedIds.clear();
     updateUI();
 }
 
@@ -96,7 +152,6 @@ async function invitePhoneContacts() {
             const contacts = await navigator.contacts.select(['name', 'tel'], { multiple: false });
             if (contacts.length > 0 && contacts[0].tel && contacts[0].tel.length > 0) {
                 let phone = contacts[0].tel[0].replace(/\D/g, '');
-                // Automatically prepend Burundi country code (257) for 8-digit local numbers
                 if (phone.length === 8) {
                     phone = "257" + phone;
                 }
@@ -104,26 +159,62 @@ async function invitePhoneContacts() {
                 return;
             }
         } catch (err) {
-            console.log("Contact picker cancelled or unavailable:", err);
+            console.log("Contact picker cancelled:", err);
         }
     }
-    // Fallback: open WhatsApp contact & group selector directly
     window.open(`https://wa.me{message}`, "_blank");
 }
 
-// Keep backward compatibility if shareOnWhatsApp is called
 function shareOnWhatsApp() {
     invitePhoneContacts();
 }
 
-// Helper to push any message object to Firebase
+// Render a single message bubble without wiping existing audio/messages
+function appendMessageBubble(id, msg) {
+    if (renderedIds.has(id)) return;
+    renderedIds.add(id);
+
+    // Remove empty placeholder if present
+    const placeholder = document.getElementById('empty-chat-placeholder');
+    if (placeholder) placeholder.remove();
+
+    const div = document.createElement('div');
+    const isMine = msg.sender === currentUser;
+    div.className = isMine ? 'msg-bubble msg-mine' : 'msg-bubble msg-other';
+
+    let contentHtml = '';
+    if (msg.type === 'image' && msg.media) {
+        contentHtml = `<img src="${msg.media}" alt="Shared photo" class="chat-img">`;
+    } else if (msg.type === 'audio' && msg.media) {
+        contentHtml = `<audio controls preload="metadata" src="${msg.media}" class="chat-audio"></audio>`;
+    } else {
+        contentHtml = `<p>${msg.text || ''}</p>`;
+    }
+
+    const recipientTag = (msg.to && msg.to !== 'ALL') ? ` → ${msg.to}` : '';
+    div.innerHTML = `<strong>${msg.sender}${recipientTag}</strong>${contentHtml}<span class="msg-time">${msg.time}</span>`;
+    messagesContainer.appendChild(div);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+// Push message to Firebase and show immediately
 async function pushPayloadToFirebase(payload) {
-    await fetch(`${FIREBASE_DB_URL}/messages.json`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-    });
-    loadMessagesFromFirebase();
+    const tempId = 'local_' + Date.now() + '_' + Math.random();
+    appendMessageBubble(tempId, payload);
+
+    try {
+        const res = await fetch(`${FIREBASE_DB_URL}/messages.json`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const saved = await res.json();
+        if (saved && saved.name) {
+            renderedIds.add(saved.name);
+        }
+    } catch (err) {
+        console.error("Failed to send message:", err);
+    }
 }
 
 // Send text message
@@ -136,6 +227,7 @@ async function sendMessage(event) {
     msgInput.value = '';
     await pushPayloadToFirebase({
         sender: currentUser,
+        to: selectedTarget,
         type: 'text',
         text: text,
         time: getCurrentTime(),
@@ -143,7 +235,7 @@ async function sendMessage(event) {
     });
 }
 
-// Compress and send image from phone camera or gallery
+// Compress and send image
 function sendImage(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -153,17 +245,18 @@ function sendImage(event) {
         const img = new Image();
         img.onload = async function () {
             const canvas = document.createElement('canvas');
-            const maxWidth = 500;
+            const maxWidth = 450;
             const scale = Math.min(1, maxWidth / img.width);
             canvas.width = img.width * scale;
             canvas.height = img.height * scale;
 
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.65);
+            const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.6);
 
             await pushPayloadToFirebase({
                 sender: currentUser,
+                to: selectedTarget,
                 type: 'image',
                 media: compressedDataUrl,
                 time: getCurrentTime(),
@@ -183,93 +276,14 @@ async function toggleVoiceRecording() {
     if (!isRecording) {
         try {
             const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            mediaRecorder = new MediaRecorder(stream);
+            const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+            mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
             audioChunks = [];
 
             mediaRecorder.ondataavailable = (e) => {
-                if (e.data.size > 0) audioChunks.push(e.data);
+                if (e.data && e.data.size > 0) audioChunks.push(e.data);
             };
 
             mediaRecorder.onstop = () => {
-                const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
                 const reader = new FileReader();
-                reader.onloadend = async () => {
-                    await pushPayloadToFirebase({
-                        sender: currentUser,
-                        type: 'audio',
-                        media: reader.result,
-                        time: getCurrentTime(),
-                        timestamp: Date.now()
-                    });
-                };
-                reader.readAsDataURL(audioBlob);
-                stream.getTracks().forEach(track => track.stop());
-            };
-
-            mediaRecorder.start();
-            isRecording = true;
-            voiceBtn.textContent = '⏹️';
-            voiceBtn.classList.add('recording');
-        } catch (err) {
-            alert("Microphone access denied or unavailable on this browser.");
-        }
-    } else {
-        mediaRecorder.stop();
-        isRecording = false;
-        voiceBtn.textContent = '🎤';
-        voiceBtn.classList.remove('recording');
-    }
-}
-
-// Load live messages (text, image, audio) from Firebase
-async function loadMessagesFromFirebase() {
-    if (!currentUser) return;
-    try {
-        const response = await fetch(`${FIREBASE_DB_URL}/messages.json`);
-        const data = await response.json();
-
-        if (!data) {
-            messagesContainer.innerHTML = '<div class="msg-bubble msg-other"><strong>HAVIX</strong><p>Welcome! Write the first message in the group.</p></div>';
-            return;
-        }
-
-        const msgList = Object.values(data).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
-
-        if (lastMessageCount > 0 && msgList.length > lastMessageCount) {
-            const newest = msgList[msgList.length - 1];
-            if (newest.sender !== currentUser) {
-                playNotificationSound();
-            }
-        }
-        lastMessageCount = msgList.length;
-
-        messagesContainer.innerHTML = '';
-        msgList.forEach((msg) => {
-            const div = document.createElement('div');
-            const isMine = msg.sender === currentUser;
-            div.className = isMine ? 'msg-bubble msg-mine' : 'msg-bubble msg-other';
-
-            let contentHtml = '';
-            if (msg.type === 'image' && msg.media) {
-                contentHtml = `<img src="${msg.media}" alt="Shared photo" class="chat-img">`;
-            } else if (msg.type === 'audio' && msg.media) {
-                contentHtml = `<audio controls src="${msg.media}" class="chat-audio"></audio>`;
-            } else {
-                contentHtml = `<p>${msg.text || ''}</p>`;
-            }
-
-            div.innerHTML = `<strong>${msg.sender}</strong>${contentHtml}<span class="msg-time">${msg.time}</span>`;
-            messagesContainer.appendChild(div);
-        });
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
-    } catch (error) {
-        console.error("Firebase Error:", error);
-    }
-}
-
-// Auto-refresh every 3 seconds
-setInterval(() => {
-    if (currentUser) loadMessagesFromFirebase();
-}, 3000);
-
-updateUI();
