@@ -1,295 +1,245 @@
-// 1. PWA Installation
-if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js');
-}
-
-let deferredPrompt;
-const installBtn = document.getElementById('installBtn');
-
-window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-    if (installBtn) installBtn.style.display = 'block';
-});
-
-if (installBtn) {
-    installBtn.addEventListener('click', async () => {
-        if (deferredPrompt) {
-            deferredPrompt.prompt();
-            deferredPrompt = null;
-            installBtn.style.display = 'none';
-        }
-    });
-}
-
-// 2. Firebase Connection & State
 const FIREBASE_DB_URL = "https://firebaseio.com";
+let currentUser = localStorage.getItem('havix_user') || ("Emmanuel_" + Math.floor(10 + Math.random() * 89));
+localStorage.setItem('havix_user', currentUser);
 
-let currentUser = localStorage.getItem('havix_user') || '';
-let selectedTarget = 'ALL';
-let showStarredOnly = false;
+let selectedTarget = null;
+let currentFilter = 'ALL';
 let starredIds = new Set(JSON.parse(localStorage.getItem('havix_starred') || '[]'));
-let mySavedContacts = JSON.parse(localStorage.getItem('havix_my_contacts') || '[]');
+let savedContacts = JSON.parse(localStorage.getItem('havix_my_contacts') || '[]');
+let allUsers = [];
 let renderedIds = new Set();
-let isFirstLoad = true;
 let mediaRecorder = null;
 let audioChunks = [];
 let isRecording = false;
 
-const loginBox = document.getElementById('login-box');
-const chatBox = document.getElementById('chat-box');
-const currentUserDisplay = document.getElementById('current-user-display');
-const messagesContainer = document.getElementById('messages-container');
-const contactSelect = document.getElementById('contact-select');
+document.getElementById('my-name-label').textContent = currentUser;
 
-// 3-Dots Menu Toggle & Actions
-function toggleMainMenu() {
-    const menu = document.getElementById('main-dropdown-menu');
-    menu.style.display = (menu.style.display === 'none' || menu.style.display === '') ? 'flex' : 'none';
+function toggleMenu() {
+    const m = document.getElementById('dropdown-menu');
+    m.style.display = (m.style.display === 'flex') ? 'none' : 'flex';
 }
 
-document.addEventListener('click', (e) => {
-    const menu = document.getElementById('main-dropdown-menu');
-    const btn = document.getElementById('menu-dots-btn');
-    if (menu && btn && !menu.contains(e.target) && e.target !== btn) {
-        menu.style.display = 'none';
-    }
-});
+function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 
-function menuAction(action) {
-    toggleMainMenu();
-    if (action === 'new_contact') {
-        openAddContactBox();
-    } else if (action === 'broadcast') {
-        if (contactSelect) {
-            contactSelect.value = 'ALL';
-            selectChatTarget();
-        }
-        alert("Nouvelle diffusion active : votre message sera envoyé à tous les membres du groupe HAVIX.");
-    } else if (action === 'linked_devices') {
-        const url = "https://github.io";
-        alert("Appareils connectés :\nOuvrez ce lien sur votre ordinateur ou téléphone pour synchroniser vos messages en direct :\n" + url);
-    } else if (action === 'starred') {
-        showStarredOnly = true;
-        document.getElementById('filter-banner').style.display = 'flex';
-        reloadChatView();
-    } else if (action === 'mark_read') {
-        showStarredOnly = false;
-        document.getElementById('filter-banner').style.display = 'none';
-        reloadChatView();
+function menuAction(act) {
+    toggleMenu();
+    if (act === 'new_contact') openModal('contact-modal');
+    else if (act === 'broadcast') openChat('ALL', 'Nouvelle diffusion / Groupe');
+    else if (act === 'linked') alert("Appareils connectés :\nhttps://github.io");
+    else if (act === 'starred') {
+        currentFilter = 'STARRED';
+        if (!selectedTarget) openChat('ALL', 'Messages importants ⭐');
+        else reloadMessages();
+    } else if (act === 'mark_read') {
+        currentFilter = 'ALL';
+        reloadMessages();
         alert("Tous les messages sont marqués comme lus ✅");
-    }
-}
-
-// Add Contact (+) Box Controls
-function openAddContactBox() {
-    if (!currentUser) {
-        alert("Entrez d'abord votre nom et cliquez sur Join Chat.");
-        return;
-    }
-    const box = document.getElementById('add-contact-box');
-    if (box) {
-        box.style.display = 'block';
-        document.getElementById('new-contact-name').focus();
-    }
-}
-
-function closeAddContactBox() {
-    const box = document.getElementById('add-contact-box');
-    if (box) box.style.display = 'none';
-}
-
-async function saveNewContact() {
-    const nameInput = document.getElementById('new-contact-name');
-    const phoneInput = document.getElementById('new-contact-phone');
-    const name = nameInput.value.trim();
-    let phone = phoneInput.value.trim().replace(/\D/g, '');
-
-    if (!name) {
-        alert("Veuillez entrer le nom du contact.");
-        return;
-    }
-    if (phone.length === 8) {
-        phone = "257" + phone;
-    }
-
-    // Save locally and in Firebase
-    mySavedContacts = mySavedContacts.filter(c => c.name.toLowerCase() !== name.toLowerCase());
-    mySavedContacts.push({ name: name, phone: phone });
-    localStorage.setItem('havix_my_contacts', JSON.stringify(mySavedContacts));
-
-    await registerUserInFirebase(name);
-
-    nameInput.value = '';
-    phoneInput.value = '';
-    closeAddContactBox();
-
-    await loadContactsFromFirebase();
-    contactSelect.value = name;
-    selectChatTarget();
-
-    if (phone) {
-        const appUrl = "https://github.io";
-        const msg = encodeURIComponent(`Bonjour ${name}, rejoins-moi sur HAVIX Live Chat : ${appUrl}`);
-        if (confirm(`Contact "${name}" ajouté ! Voulez-vous aussi lui envoyer le lien HAVIX sur WhatsApp ?`)) {
-            window.open(`https://wa.me{phone}?text=${msg}`, "_blank");
+    } else if (act === 'rename') {
+        const n = prompt("Votre nom :", currentUser);
+        if (n && n.trim()) {
+            currentUser = n.trim();
+            localStorage.setItem('havix_user', currentUser);
+            document.getElementById('my-name-label').textContent = currentUser;
+            registerUser(currentUser);
         }
     }
 }
 
-function clearStarFilter() {
-    showStarredOnly = false;
-    document.getElementById('filter-banner').style.display = 'none';
-    reloadChatView();
+function setFilter(filter, btn) {
+    currentFilter = filter;
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    renderContactList();
 }
 
-function toggleStarMessage(msgId, btnElement) {
-    if (starredIds.has(msgId)) {
-        starredIds.delete(msgId);
-        btnElement.textContent = '☆';
-    } else {
-        starredIds.add(msgId);
-        btnElement.textContent = '⭐';
-    }
-    localStorage.setItem('havix_starred', JSON.stringify(Array.from(starredIds)));
-}
-
-function playNotificationSound() {
+async function registerUser(name) {
+    const key = name.toLowerCase().replace(/[^a-z0-9]/g, '_');
     try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, ctx.currentTime);
-        gain.gain.setValueAtTime(0.08, ctx.currentTime);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.15);
-    } catch (e) {}
-}
-
-function getCurrentTime() {
-    const now = new Date();
-    return now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
-}
-
-async function registerUserInFirebase(name) {
-    if (!name) return;
-    const safeKey = name.toLowerCase().replace(/[^a-z0-9]/g, '_');
-    try {
-        await fetch(`${FIREBASE_DB_URL}/users/${safeKey}.json`, {
+        await fetch(`${FIREBASE_DB_URL}/users/${key}.json`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name: name, lastSeen: Date.now() })
         });
-    } catch (err) {}
+    } catch (e) {}
 }
 
-async function loadContactsFromFirebase() {
-    if (!currentUser || !contactSelect) return;
+async function saveContact() {
+    const name = document.getElementById('new-contact-name').value.trim();
+    let phone = document.getElementById('new-contact-phone').value.trim().replace(/\D/g, '');
+    if (!name) return alert("Entrez un nom.");
+    if (phone.length === 8) phone = "257" + phone;
+
+    savedContacts = savedContacts.filter(c => c.name.toLowerCase() !== name.toLowerCase());
+    savedContacts.push({ name, phone });
+    localStorage.setItem('havix_my_contacts', JSON.stringify(savedContacts));
+    await registerUser(name);
+
+    document.getElementById('new-contact-name').value = '';
+    document.getElementById('new-contact-phone').value = '';
+    closeModal('contact-modal');
+    await loadUsers();
+    openChat(name, name);
+
+    if (phone && confirm(`Contact "${name}" enregistré ! L'inviter sur WhatsApp ?`)) {
+        const msg = encodeURIComponent(`Bonjour ${name}, rejoins-moi sur HAVIX : https://github.io`);
+        window.open(`https://wa.me{phone}?text=${msg}`, "_blank");
+    }
+}
+
+async function loadUsers() {
     try {
-        const response = await fetch(`${FIREBASE_DB_URL}/users.json`);
-        const data = await response.json();
-        const previousValue = contactSelect.value || 'ALL';
-
-        const namesMap = new Map();
-        mySavedContacts.forEach(c => {
-            if (c.name && c.name !== currentUser) namesMap.set(c.name.toLowerCase(), c.name);
-        });
-        if (data) {
-            Object.values(data).forEach((user) => {
-                if (user && user.name && user.name !== currentUser) {
-                    namesMap.set(user.name.toLowerCase(), user.name);
-                }
-            });
-        }
-
-        contactSelect.innerHTML = '<option value="ALL">📢 Nouvelle diffusion / Groupe (Tous)</option>';
-        namesMap.forEach((displayName) => {
-            const opt = document.createElement('option');
-            opt.value = displayName;
-            opt.textContent = `👤 ${displayName}`;
-            contactSelect.appendChild(opt);
-        });
-
-        contactSelect.value = previousValue;
-        if (!contactSelect.value) contactSelect.value = 'ALL';
-    } catch (err) {}
+        const res = await fetch(`${FIREBASE_DB_URL}/users.json`);
+        const data = await res.json();
+        const map = new Map();
+        savedContacts.forEach(c => { if (c.name !== currentUser) map.set(c.name.toLowerCase(), c.name); });
+        if (data) Object.values(data).forEach(u => { if (u && u.name && u.name !== currentUser) map.set(u.name.toLowerCase(), u.name); });
+        allUsers = Array.from(map.values());
+        renderContactList();
+    } catch (e) {}
 }
 
-function reloadChatView() {
-    renderedIds.clear();
-    isFirstLoad = true;
-    messagesContainer.innerHTML = '';
-    loadMessagesFromFirebase();
-}
+function renderContactList() {
+    const list = document.getElementById('chat-list');
+    const q = document.getElementById('search-input').value.toLowerCase();
+    list.innerHTML = '';
 
-function selectChatTarget() {
-    selectedTarget = contactSelect.value;
-    reloadChatView();
-}
-
-function updateUI() {
-    if (currentUser) {
-        loginBox.style.display = 'none';
-        chatBox.style.display = 'block';
-        currentUserDisplay.textContent = currentUser;
-        registerUserInFirebase(currentUser);
-        loadContactsFromFirebase();
-        reloadChatView();
-    } else {
-        loginBox.style.display = 'block';
-        chatBox.style.display = 'none';
+    if ('groupe havix tous'.includes(q)) {
+        const grp = document.createElement('div');
+        grp.className = 'chat-item' + (selectedTarget === 'ALL' ? ' active' : '');
+        grp.onclick = () => openChat('ALL', 'Groupe HAVIX (Tous)');
+        grp.innerHTML = `
+            <div class="avatar" style="background:#008069;">📢</div>
+            <div class="chat-info">
+                <div class="chat-top"><span class="chat-name">Groupe HAVIX (Tous)</span><span class="chat-time">En direct</span></div>
+                <div class="chat-preview">Diffusion et discussion communautaire</div>
+            </div>
+        `;
+        list.appendChild(grp);
     }
+
+    if (currentFilter === 'GROUPS') return;
+
+    allUsers.filter(n => n.toLowerCase().includes(q)).forEach(name => {
+        const item = document.createElement('div');
+        item.className = 'chat-item' + (selectedTarget === name ? ' active' : '');
+        item.onclick = () => openChat(name, name);
+        item.innerHTML = `
+            <div class="avatar">${name.charAt(0).toUpperCase()}</div>
+            <div class="chat-info">
+                <div class="chat-top"><span class="chat-name">${name}</span><span class="chat-time">HAVIX</span></div>
+                <div class="chat-preview">Appuyez pour discuter avec ${name}</div>
+            </div>
+        `;
+        list.appendChild(item);
+    });
 }
 
-function loginUser() {
-    const usernameInput = document.getElementById('login-username').value.trim();
-    if (usernameInput) {
-        currentUser = usernameInput;
-        localStorage.setItem('havix_user', currentUser);
-        updateUI();
+function openChat(target, title) {
+    selectedTarget = target;
+    document.getElementById('welcome-screen').style.display = 'none';
+    document.getElementById('active-chat').style.display = 'flex';
+    document.getElementById('active-chat-title').textContent = title;
+    document.getElementById('active-avatar').textContent = (target === 'ALL') ? '📢' : title.charAt(0).toUpperCase();
+    document.getElementById('app-shell').classList.add('chat-open');
+    renderContactList();
+    reloadMessages();
+}
+
+function closeMobileChat() {
+    document.getElementById('app-shell').classList.remove('chat-open');
+}
+
+function quickSendDocument() {
+    if (!selectedTarget) openChat('ALL', 'Groupe HAVIX (Tous)');
+    document.getElementById('doc-input').click();
+}
+
+function inviteViaWhatsApp() {
+    const msg = encodeURIComponent("Bonjour ! Rejoins-moi sur HAVIX : https://github.io");
+    window.open(`https://wa.me{msg}`, "_blank");
+}
+
+function getTime() {
+    const d = new Date();
+    return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0');
+}
+
+function toggleStickers() {
+    const p = document.getElementById('sticker-panel');
+    p.style.display = (p.style.display === 'flex') ? 'none' : 'flex';
+}
+
+async function sendSticker(emoji) {
+    document.getElementById('sticker-panel').style.display = 'none';
+    await pushMsg({ sender: currentUser, to: selectedTarget || 'ALL', type: 'sticker', text: emoji, time: getTime(), timestamp: Date.now() });
+}
+
+function sendDocument(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+        alert("Ce document dépasse 2 Mo.");
+        e.target.value = '';
+        return;
     }
+    const r = new FileReader();
+    r.onload = async ev => {
+        await pushMsg({ sender: currentUser, to: selectedTarget || 'ALL', type: 'document', fileName: file.name, media: ev.target.result, time: getTime(), timestamp: Date.now() });
+    };
+    r.readAsDataURL(file);
+    e.target.value = '';
 }
 
-function logoutUser() {
-    localStorage.removeItem('havix_user');
-    currentUser = '';
-    renderedIds.clear();
-    updateUI();
+function sendImage(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = ev => {
+        const img = new Image();
+        img.onload = async () => {
+            const c = document.createElement('canvas');
+            const s = Math.min(1, 450 / img.width);
+            c.width = img.width * s; c.height = img.height * s;
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            await pushMsg({ sender: currentUser, to: selectedTarget || 'ALL', type: 'image', media: c.toDataURL('image/jpeg', 0.65), time: getTime(), timestamp: Date.now() });
+        };
+        img.src = ev.target.result;
+    };
+    r.readAsDataURL(file);
+    e.target.value = '';
 }
 
-async function invitePhoneContacts() {
-    const appUrl = "https://github.io";
-    const message = encodeURIComponent("Hello! Join me on HAVIX Live Chat here: " + appUrl);
-
-    if ('contacts' in navigator && 'ContactsManager' in window) {
+async function toggleVoice() {
+    const btn = document.getElementById('voice-btn');
+    if (!isRecording) {
         try {
-            const contacts = await navigator.contacts.select(['name', 'tel'], { multiple: false });
-            if (contacts.length > 0 && contacts[0].tel && contacts[0].tel.length > 0) {
-                let phone = contacts[0].tel[0].replace(/\D/g, '');
-                if (phone.length === 8) {
-                    phone = "257" + phone;
-                }
-                window.open(`https://wa.me{phone}?text=${message}`, "_blank");
-                return;
-            }
-        } catch (err) {}
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            mediaRecorder = new MediaRecorder(stream);
+            audioChunks = [];
+            mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                const r = new FileReader();
+                r.onloadend = async () => {
+                    await pushMsg({ sender: currentUser, to: selectedTarget || 'ALL', type: 'audio', media: r.result, time: getTime(), timestamp: Date.now() });
+                };
+                r.readAsDataURL(blob);
+                stream.getTracks().forEach(t => t.stop());
+            };
+            mediaRecorder.start();
+            isRecording = true;
+            btn.textContent = '⏹️';
+            btn.classList.add('recording');
+        } catch (e) { alert("Micro non autorisé."); }
+    } else {
+        mediaRecorder.stop();
+        isRecording = false;
+        btn.textContent = '🎤';
+        btn.classList.remove('recording');
     }
-    window.open(`https://wa.me{message}`, "_blank");
 }
 
-function appendMessageBubble(id, msg) {
-    if (renderedIds.has(id)) return;
-    renderedIds.add(id);
-
-    const placeholder = document.getElementById('empty-chat-placeholder');
-    if (placeholder) placeholder.remove();
-
-    const div = document.createElement('div');
-    const isMine = msg.sender === currentUser;
-    div.className = isMine ? 'msg-bubble msg-mine' : 'msg-bubble msg-other';
-
-    let contentHtml = '';
-    if (msg.type === 'image' && msg.media) {
+async function startCall(isVideo) {
+    if (!selectedTarget) openChat('ALL', 'Groupe HAVIX (Tous)');
+    const room = (selectedTarget === 'ALL') ? 'HAVIX-Group-Room' : 'HAVIX-' + [currentUser, selectedTarget].sort().join('').replace(/[^a-zA-Z0-9]/g, '');
