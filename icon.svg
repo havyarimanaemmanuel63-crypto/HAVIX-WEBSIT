@@ -1,11 +1,5 @@
 <svg xmlns="http://w3.org" viewBox="0 0 512 512" width="512" height="512">
-  <defs>
-    <linearGradient id="havixGreen" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#25d366"/>
-      <stop offset="100%" stop-color="#128c7e"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="115" fill="url(#havixGreen)"/>
+  <rect width="512" height="512" rx="115" fill="#128c7e"/>
   <path d="M256 96 C158 96 80 166 80 252 C80 294 99 332 130 360 L106 424 L176 394 C201 403 228 408 256 408 C354 408 432 338 432 252 C432 166 354 96 256 96 Z" fill="#ffffff"/>
   <path d="M196 178 H232 V234 H280 V178 H316 V326 H280 V268 H232 V326 H196 Z" fill="#128c7e"/>
 </svg>

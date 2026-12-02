@@ -12,15 +12,23 @@ let mediaRecorder = null;
 let audioChunks = [];
 let isRecording = false;
 
-document.getElementById('my-name-label').textContent = currentUser;
+const nameLabel = document.getElementById('my-name-label');
+if (nameLabel) nameLabel.textContent = currentUser;
 
 function toggleMenu() {
     const m = document.getElementById('dropdown-menu');
-    m.style.display = (m.style.display === 'flex') ? 'none' : 'flex';
+    if (m) m.style.display = (m.style.display === 'flex') ? 'none' : 'flex';
 }
 
-function openModal(id) { document.getElementById(id).style.display = 'flex'; }
-function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'flex';
+}
+
+function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+}
 
 function menuAction(act) {
     toggleMenu();
@@ -40,7 +48,7 @@ function menuAction(act) {
         if (n && n.trim()) {
             currentUser = n.trim();
             localStorage.setItem('havix_user', currentUser);
-            document.getElementById('my-name-label').textContent = currentUser;
+            if (nameLabel) nameLabel.textContent = currentUser;
             registerUser(currentUser);
         }
     }
@@ -71,7 +79,7 @@ async function saveContact() {
     if (phone.length === 8) phone = "257" + phone;
 
     savedContacts = savedContacts.filter(c => c.name.toLowerCase() !== name.toLowerCase());
-    savedContacts.push({ name, phone });
+    savedContacts.push({ name: name, phone: phone });
     localStorage.setItem('havix_my_contacts', JSON.stringify(savedContacts));
     await registerUser(name);
 
@@ -101,7 +109,9 @@ async function loadUsers() {
 
 function renderContactList() {
     const list = document.getElementById('chat-list');
-    const q = document.getElementById('search-input').value.toLowerCase();
+    if (!list) return;
+    const searchInput = document.getElementById('search-input');
+    const q = searchInput ? searchInput.value.toLowerCase() : '';
     list.innerHTML = '';
 
     if ('groupe havix tous'.includes(q)) {
@@ -152,7 +162,8 @@ function closeMobileChat() {
 
 function quickSendDocument() {
     if (!selectedTarget) openChat('ALL', 'Groupe HAVIX (Tous)');
-    document.getElementById('doc-input').click();
+    const docInp = document.getElementById('doc-input');
+    if (docInp) docInp.click();
 }
 
 function inviteViaWhatsApp() {
@@ -167,11 +178,12 @@ function getTime() {
 
 function toggleStickers() {
     const p = document.getElementById('sticker-panel');
-    p.style.display = (p.style.display === 'flex') ? 'none' : 'flex';
+    if (p) p.style.display = (p.style.display === 'flex') ? 'none' : 'flex';
 }
 
 async function sendSticker(emoji) {
-    document.getElementById('sticker-panel').style.display = 'none';
+    const p = document.getElementById('sticker-panel');
+    if (p) p.style.display = 'none';
     await pushMsg({ sender: currentUser, to: selectedTarget || 'ALL', type: 'sticker', text: emoji, time: getTime(), timestamp: Date.now() });
 }
 
@@ -184,7 +196,7 @@ function sendDocument(e) {
         return;
     }
     const r = new FileReader();
-    r.onload = async ev => {
+    r.onload = async function (ev) {
         await pushMsg({ sender: currentUser, to: selectedTarget || 'ALL', type: 'document', fileName: file.name, media: ev.target.result, time: getTime(), timestamp: Date.now() });
     };
     r.readAsDataURL(file);
@@ -195,12 +207,13 @@ function sendImage(e) {
     const file = e.target.files[0];
     if (!file) return;
     const r = new FileReader();
-    r.onload = ev => {
+    r.onload = function (ev) {
         const img = new Image();
-        img.onload = async () => {
+        img.onload = async function () {
             const c = document.createElement('canvas');
             const s = Math.min(1, 450 / img.width);
-            c.width = img.width * s; c.height = img.height * s;
+            c.width = img.width * s;
+            c.height = img.height * s;
             c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
             await pushMsg({ sender: currentUser, to: selectedTarget || 'ALL', type: 'image', media: c.toDataURL('image/jpeg', 0.65), time: getTime(), timestamp: Date.now() });
         };
@@ -217,11 +230,11 @@ async function toggleVoice() {
             const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
             mediaRecorder = new MediaRecorder(stream);
             audioChunks = [];
-            mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
-            mediaRecorder.onstop = () => {
+            mediaRecorder.ondataavailable = function (e) { if (e.data.size > 0) audioChunks.push(e.data); };
+            mediaRecorder.onstop = function () {
                 const blob = new Blob(audioChunks, { type: 'audio/webm' });
                 const r = new FileReader();
-                r.onloadend = async () => {
+                r.onloadend = async function () {
                     await pushMsg({ sender: currentUser, to: selectedTarget || 'ALL', type: 'audio', media: r.result, time: getTime(), timestamp: Date.now() });
                 };
                 r.readAsDataURL(blob);
@@ -231,15 +244,9 @@ async function toggleVoice() {
             isRecording = true;
             btn.textContent = '⏹️';
             btn.classList.add('recording');
-        } catch (e) { alert("Micro non autorisé."); }
+        } catch (e) {
+            alert("Micro non autorisé.");
+        }
     } else {
         mediaRecorder.stop();
         isRecording = false;
-        btn.textContent = '🎤';
-        btn.classList.remove('recording');
-    }
-}
-
-async function startCall(isVideo) {
-    if (!selectedTarget) openChat('ALL', 'Groupe HAVIX (Tous)');
-    const room = (selectedTarget === 'ALL') ? 'HAVIX-Group-Room' : 'HAVIX-' + [currentUser, selectedTarget].sort().join('').replace(/[^a-zA-Z0-9]/g, '');
