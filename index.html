@@ -22,13 +22,13 @@
             <div class="header-icons">
                 <button type="button" class="new-chat-btn" onclick="openModal('contact-modal')" title="Ajouter un contact">+</button>
                 <button type="button" class="icon-btn" id="menu-btn" onclick="toggleMenu()" title="Menu">⋮</button>
-                <div id="dropdown-menu" class="dropdown-menu">
+                <div id="dropdown-menu" class="dropdown-menu" style="display:none;">
                     <button type="button" onclick="menuAction('new_contact')">👤 Nouveau contact</button>
                     <button type="button" onclick="menuAction('broadcast')">📢 Nouvelle diffusion</button>
                     <button type="button" onclick="menuAction('linked')">💻 Appareils connectés</button>
                     <button type="button" onclick="menuAction('starred')">⭐ Messages importants</button>
                     <button type="button" onclick="menuAction('mark_read')">✅ Tout lire</button>
-                    <button type="button" onclick="menuAction('rename')">✏️ Mon nom (<span id="my-name-label"></span>)</button>
+                    <button type="button" onclick="menuAction('rename')">✏️ Mon nom (<span id="my-name-label">Moi</span>)</button>
                 </div>
             </div>
         </div>
@@ -78,7 +78,7 @@
             </div>
         </div>
 
-        <div class="active-chat" id="active-chat">
+        <div class="active-chat" id="active-chat" style="display:none;">
             <div class="chat-header">
                 <div class="chat-header-left">
                     <button type="button" class="back-btn" onclick="closeMobileChat()">⬅️</button>
@@ -129,18 +129,20 @@
     </main>
 </div>
 
+<!-- MODALE AJOUT CONTACT -->
 <div class="modal-overlay" id="contact-modal" style="display:none;">
     <div class="modal-card">
         <h3>👤 Ajouter un contact</h3>
-        <input type="text" id="new-contact-name" placeholder="Nom du contact" required>
-        <input type="tel" id="new-contact-phone" placeholder="Numéro (ex: 79000000)">
-        <div class="modal-actions" style="display:flex; gap:10px; margin-top:10px;">
-            <button type="button" onclick="closeModal('contact-modal')">Annuler</button>
-            <button type="button" class="btn-green" onclick="saveContact()">Enregistrer</button>
+        <input type="text" id="new-contact-name" placeholder="Nom du contact" style="width:100%; padding:10px; margin:8px 0; border:1px solid #ccc; border-radius:6px;">
+        <input type="tel" id="new-contact-phone" placeholder="Numéro (ex: +257...)" style="width:100%; padding:10px; margin:8px 0; border:1px solid #ccc; border-radius:6px;">
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
+            <button type="button" onclick="closeModal('contact-modal')" style="padding:8px 14px; border:none; border-radius:6px; cursor:pointer;">Annuler</button>
+            <button type="button" onclick="saveContact()" style="padding:8px 14px; background:#008069; color:#fff; border:none; border-radius:6px; cursor:pointer;">Enregistrer</button>
         </div>
     </div>
 </div>
 
-<script src="app.js"></script>
+<!-- CHARGEMENT DU SCRIPT EN MODULE FIREBASE -->
+<script type="module" src="./app.js"></script>
 </body>
 </html>
