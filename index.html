@@ -1,148 +1,205 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HAVIX | Connect. Communicate. Grow.</title>
-    <meta name="theme-color" content="#128c7e">
-    <link rel="manifest" href="manifest.json">
-    <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <link rel="stylesheet" href="style.css?v=10">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HAVIX | Connect. Communicate. Grow.</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:#eae6df;height:100vh;display:flex;justify-content:center;align-items:center}
+.app-shell{width:100%;height:100vh;max-width:1400px;background:#fff;display:flex}
+.sidebar{width:35%;min-width:290px;max-width:400px;border-right:1px solid #d1d7db;display:flex;flex-direction:column}
+.sidebar-header{background:#f0f2f5;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.2rem;color:#008069}
+.brand-logo{width:34px;height:34px;background:#008069;color:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.new-chat-btn{background:#00a884;color:#fff;border:none;width:32px;height:32px;border-radius:8px;font-size:1.3rem;cursor:pointer}
+.icon-btn{background:none;border:none;font-size:1.3rem;cursor:pointer;padding:4px 8px}
+.dropdown-menu{position:absolute;right:10px;top:50px;background:#fff;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.15);width:210px;z-index:100;border:1px solid #e9edef}
+.dropdown-menu button{width:100%;text-align:left;padding:11px 16px;border:none;background:none;cursor:pointer;display:block}
+.search-bar{padding:8px 12px}
+.search-bar input{width:100%;padding:8px 12px;border-radius:8px;border:none;background:#f0f2f5}
+.filter-pills{display:flex;gap:6px;padding:8px 12px;overflow-x:auto}
+.pill{border:none;background:#f0f2f5;color:#54656f;padding:6px 12px;border-radius:16px;font-size:.82rem;cursor:pointer}
+.pill.active{background:#d9fdd3;color:#008069;font-weight:600}
+.chat-list{flex:1;overflow-y:auto}
+.chat-item{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;border-bottom:1px solid #f0f2f5}
+.avatar{width:42px;height:42px;border-radius:50%;background:#008069;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.main-panel{flex:1;display:flex;flex-direction:column;background:#f0f2f5}
+.welcome-screen{flex:1;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;background:#f8f9fa}
+.btn-green{background:#008069;color:#fff;border:none;padding:12px 28px;border-radius:24px;font-size:1rem;font-weight:600;cursor:pointer;margin-top:16px}
+.quick-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:28px}
+.action-tile{background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;color:#54656f;font-size:.82rem}
+.action-box{width:52px;height:52px;background:#fff;border:1px solid #e9edef;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#008069}
+.active-chat{flex:1;display:flex;flex-direction:column;height:100%;background:#efeae2}
+.chat-header{background:#f0f2f5;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #d1d7db}
+.back-btn{display:none;background:none;border:none;font-size:1.2rem;cursor:pointer}
+.call-btn{background:#fff;border:1px solid #d1d7db;padding:6px 12px;border-radius:18px;cursor:pointer;color:#008069;margin-left:6px}
+.messages-area{flex:1;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.chat-input-bar{background:#f0f2f5;padding:10px 16px;display:flex;align-items:center;gap:8px}
+.media-icon{background:none;border:none;cursor:pointer;color:#008069;font-weight:700;padding:4px 6px}
+.chat-input-bar input[type=text]{flex:1;padding:10px 14px;border-radius:8px;border:none;background:#fff}
+.send-btn{background:#008069;color:#fff;border:none;padding:10px 16px;border-radius:20px;cursor:pointer;font-weight:700}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:9999}
+.modal-box{background:#fff;padding:24px;border-radius:12px;width:90%;max-width:360px}
+.modal-box input{width:100%;padding:10px;margin:8px 0;border:1px solid #ccc;border-radius:6px}
+@media(max-width:768px){.sidebar{width:100%;max-width:none}.main-panel{display:none;width:100%}.app-shell.chat-open .sidebar{display:none}.app-shell.chat-open .main-panel{display:flex}.back-btn{display:inline-block}.quick-actions{grid-template-columns:repeat(2,1fr)}}
+</style>
 </head>
 <body>
-
 <div class="app-shell" id="app-shell">
-    <!-- COLONNE DE GAUCHE -->
-    <aside class="sidebar">
-        <div class="sidebar-header">
-            <div class="brand">
-                <img src="icon.svg" alt="HAVIX" width="32" height="32">
-                <span>HAVIX</span>
-            </div>
-            <div class="header-icons">
-                <button type="button" class="new-chat-btn" onclick="openModal('contact-modal')" title="Ajouter un contact">+</button>
-                <button type="button" class="icon-btn" id="menu-btn" onclick="toggleMenu()" title="Menu">⋮</button>
-                <div id="dropdown-menu" class="dropdown-menu" style="display:none;">
-                    <button type="button" onclick="menuAction('new_contact')">👤 Nouveau contact</button>
-                    <button type="button" onclick="menuAction('broadcast')">📢 Nouvelle diffusion</button>
-                    <button type="button" onclick="menuAction('linked')">💻 Appareils connectés</button>
-                    <button type="button" onclick="menuAction('starred')">⭐ Messages importants</button>
-                    <button type="button" onclick="menuAction('mark_read')">✅ Tout lire</button>
-                    <button type="button" onclick="menuAction('rename')">✏️ Mon nom (<span id="my-name-label">Moi</span>)</button>
-                </div>
-            </div>
-        </div>
-
-        <div class="search-bar">
-            <input type="text" id="search-input" placeholder="🔍 Rechercher ou démarrer une discussion" oninput="renderContactList()">
-        </div>
-
-        <div class="filter-pills">
-            <button type="button" class="pill active" onclick="setFilter('ALL', this)">Tout</button>
-            <button type="button" class="pill" onclick="setFilter('UNREAD', this)">Non lues</button>
-            <button type="button" class="pill" onclick="setFilter('FAVORITES', this)">Favoris</button>
-            <button type="button" class="pill" onclick="setFilter('GROUPS', this)">Groupes</button>
-            <button type="button" class="pill" onclick="openModal('contact-modal')">+</button>
-        </div>
-
-        <div class="chat-list" id="chat-list"></div>
-    </aside>
-
-    <!-- COLONNE DE DROITE -->
-    <main class="main-panel">
-        <div class="welcome-screen" id="welcome-screen">
-            <div class="welcome-card">
-                <div class="welcome-icon">📞</div>
-                <h1>Les appels vocaux et vidéo sont désormais disponibles</h1>
-                <p>Vous pouvez passer et rejoindre des appels, envoyer des documents, photos et messages vocaux sur HAVIX.</p>
-                <button type="button" class="btn-green" onclick="openChat('ALL', 'Groupe HAVIX (Tous)')">Accéder aux Discussions</button>
-
-                <div class="quick-actions">
-                    <button type="button" class="action-tile" onclick="quickSendDocument()">
-                        <div class="action-box">📄</div>
-                        <span>Envoyer le document</span>
-                    </button>
-                    <button type="button" class="action-tile" onclick="openModal('contact-modal')">
-                        <div class="action-box">👤+</div>
-                        <span>Ajouter le contact</span>
-                    </button>
-                    <button type="button" class="action-tile" onclick="inviteViaWhatsApp()">
-                        <div class="action-box">✉️</div>
-                        <span>Inviter un proche</span>
-                    </button>
-                    <button type="button" class="action-tile" onclick="startCall(true)">
-                        <div class="action-box">📹</div>
-                        <span>Nouvel appel</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <div class="active-chat" id="active-chat" style="display:none;">
-            <div class="chat-header">
-                <div class="chat-header-left">
-                    <button type="button" class="back-btn" onclick="closeMobileChat()">⬅️</button>
-                    <div class="avatar" id="active-avatar">H</div>
-                    <div>
-                        <div class="chat-name" id="active-chat-title">Groupe HAVIX</div>
-                        <div style="font-size:0.78rem; color:#008069;">En ligne</div>
-                    </div>
-                </div>
-                <div class="call-actions">
-                    <button type="button" class="call-btn" onclick="startCall(false)">📞 Audio</button>
-                    <button type="button" class="call-btn" onclick="startCall(true)">📹 Vidéo</button>
-                </div>
-            </div>
-
-            <div id="call-container" style="display:none; background:#111b21; padding:0.6rem;">
-                <div style="display:flex; justify-content:space-between; color:#fff; margin-bottom:6px; align-items:center;">
-                    <span id="call-status">📞 Appel en cours...</span>
-                    <button type="button" onclick="endCall()" style="background:#ef4444; color:#fff; border:none; padding:4px 12px; border-radius:6px; cursor:pointer;">Raccrocher</button>
-                </div>
-                <iframe id="call-frame" allow="camera; microphone; fullscreen; display-capture; autoplay" style="width:100%; height:320px; border:none; border-radius:8px;"></iframe>
-            </div>
-
-            <div class="messages-area" id="messages-container"></div>
-
-            <div id="sticker-panel" style="display:none; background:#ffffff; padding:0.6rem 1rem; border-top:1px solid #d1d7db; gap:10px; flex-wrap:wrap; font-size:1.6rem;">
-                <button type="button" onclick="sendSticker('😀')" style="background:none;border:none;cursor:pointer;">😀</button>
-                <button type="button" onclick="sendSticker('😂')" style="background:none;border:none;cursor:pointer;">😂</button>
-                <button type="button" onclick="sendSticker('❤️')" style="background:none;border:none;cursor:pointer;">❤️</button>
-                <button type="button" onclick="sendSticker('🙏')" style="background:none;border:none;cursor:pointer;">🙏</button>
-                <button type="button" onclick="sendSticker('👍')" style="background:none;border:none;cursor:pointer;">👍</button>
-                <button type="button" onclick="sendSticker('🔥')" style="background:none;border:none;cursor:pointer;">🔥</button>
-                <button type="button" onclick="sendSticker('🎉')" style="background:none;border:none;cursor:pointer;">🎉</button>
-                <button type="button" onclick="sendSticker('🇧🇮')" style="background:none;border:none;cursor:pointer;">🇧🇮</button>
-            </div>
-
-            <div class="chat-input-bar">
-                <button type="button" class="media-icon" onclick="toggleStickers()" title="Autocollants">😊</button>
-                <label for="doc-input" class="media-icon" title="Document">📎</label>
-                <input type="file" id="doc-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.txt" style="display:none;" onchange="sendDocument(event)">
-                <label for="image-input" class="media-icon" title="Photo">📷</label>
-                <input type="file" id="image-input" accept="image/*" style="display:none;" onchange="sendImage(event)">
-                <button type="button" id="voice-btn" class="media-icon" onclick="toggleVoice()" title="Vocal">🎤</button>
-                <input type="text" id="message-input" placeholder="Entrez un message" onkeypress="if(event.key==='Enter') sendMessage()">
-                <button type="button" class="send-btn" onclick="sendMessage()">➤</button>
-            </div>
-        </div>
-    </main>
+<aside class="sidebar">
+<div class="sidebar-header">
+<div class="brand"><div class="brand-logo">H</div><span>HAVIX</span></div>
+<div>
+<button type="button" class="new-chat-btn" onclick="openModal('contact-modal')">+</button>
+<button type="button" class="icon-btn" onclick="toggleMenu()">...</button>
+<div id="dropdown-menu" class="dropdown-menu" style="display:none">
+<button type="button" onclick="menuAction('new_contact')">Nouveau contact</button>
+<button type="button" onclick="menuAction('broadcast')">Nouvelle diffusion</button>
+<button type="button" onclick="menuAction('mark_read')">Tout lire</button>
+<button type="button" onclick="menuAction('rename')">Mon nom (<span id="my-name-label">Moi</span>)</button>
 </div>
-
-<!-- MODALE AJOUT CONTACT -->
-<div class="modal-overlay" id="contact-modal" style="display:none;">
-    <div class="modal-card">
-        <h3>👤 Ajouter un contact</h3>
-        <input type="text" id="new-contact-name" placeholder="Nom du contact" style="width:100%; padding:10px; margin:8px 0; border:1px solid #ccc; border-radius:6px;">
-        <input type="tel" id="new-contact-phone" placeholder="Numéro (ex: +257...)" style="width:100%; padding:10px; margin:8px 0; border:1px solid #ccc; border-radius:6px;">
-        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
-            <button type="button" onclick="closeModal('contact-modal')" style="padding:8px 14px; border:none; border-radius:6px; cursor:pointer;">Annuler</button>
-            <button type="button" onclick="saveContact()" style="padding:8px 14px; background:#008069; color:#fff; border:none; border-radius:6px; cursor:pointer;">Enregistrer</button>
-        </div>
-    </div>
 </div>
-
-<!-- CHARGEMENT DU SCRIPT EN MODULE FIREBASE -->
-<script type="module" src="script.js"></script>
+</div>
+<div class="search-bar"><input type="text" id="search-input" placeholder="Rechercher..." oninput="renderContactList()"></div>
+<div class="filter-pills">
+<button type="button" class="pill active" onclick="setFilter('ALL',this)">Tout</button>
+<button type="button" class="pill" onclick="setFilter('UNREAD',this)">Non lues</button>
+<button type="button" class="pill" onclick="setFilter('FAVORITES',this)">Favoris</button>
+<button type="button" class="pill" onclick="setFilter('GROUPS',this)">Groupes</button>
+<button type="button" class="pill" onclick="openModal('contact-modal')">+</button>
+</div>
+<div class="chat-list" id="chat-list"></div>
+</aside>
+<main class="main-panel">
+<div class="welcome-screen" id="welcome-screen">
+<div>
+<h1>Les appels vocaux et video sont disponibles</h1>
+<p style="color:#667781;margin-top:8px">Passez des appels, envoyez des documents, photos et messages vocaux sur HAVIX.</p>
+<button type="button" class="btn-green" onclick="openChat('ALL','Groupe HAVIX (Tous)')">Acceder aux Discussions</button>
+<div class="quick-actions">
+<button type="button" class="action-tile" onclick="quickSendDocument()"><div class="action-box">DOC</div><span>Envoyer document</span></button>
+<button type="button" class="action-tile" onclick="openModal('contact-modal')"><div class="action-box">+USER</div><span>Ajouter contact</span></button>
+<button type="button" class="action-tile" onclick="inviteViaWhatsApp()"><div class="action-box">WA</div><span>Inviter un proche</span></button>
+<button type="button" class="action-tile" onclick="startCall(true)"><div class="action-box">CALL</div><span>Nouvel appel</span></button>
+</div>
+</div>
+</div>
+<div class="active-chat" id="active-chat" style="display:none">
+<div class="chat-header">
+<div style="display:flex;align-items:center;gap:12px">
+<button type="button" class="back-btn" onclick="closeMobileChat()">&lt;</button>
+<div class="avatar" id="active-avatar">H</div>
+<div><div id="active-chat-title" style="font-weight:600">Groupe HAVIX</div><div style="font-size:.78rem;color:#008069">En ligne</div></div>
+</div>
+<div>
+<button type="button" class="call-btn" onclick="startCall(false)">Audio</button>
+<button type="button" class="call-btn" onclick="startCall(true)">Video</button>
+</div>
+</div>
+<div id="call-container" style="display:none;background:#111b21;padding:.6rem">
+<div style="display:flex;justify-content:space-between;color:#fff;margin-bottom:6px">
+<span id="call-status">Appel en cours...</span>
+<button type="button" onclick="endCall()" style="background:#ef4444;color:#fff;border:none;padding:4px 12px;border-radius:6px;cursor:pointer">Raccrocher</button>
+</div>
+<iframe id="call-frame" allow="camera; microphone; fullscreen; display-capture; autoplay" style="width:100%;height:320px;border:none;border-radius:8px"></iframe>
+</div>
+<div class="messages-area" id="messages-container"></div>
+<div class="chat-input-bar">
+<label for="doc-input" class="media-icon">Doc</label>
+<input type="file" id="doc-input" style="display:none" onchange="sendDocument(event)">
+<label for="image-input" class="media-icon">Photo</label>
+<input type="file" id="image-input" accept="image/*" style="display:none" onchange="sendImage(event)">
+<button type="button" id="voice-btn" class="media-icon" onclick="toggleVoice()">Vocal</button>
+<input type="text" id="message-input" placeholder="Entrez un message" onkeypress="if(event.key==='Enter')sendMessage()">
+<button type="button" class="send-btn" onclick="sendMessage()">Envoyer</button>
+</div>
+</div>
+</main>
+</div>
+<div class="modal-overlay" id="contact-modal" style="display:none">
+<div class="modal-box">
+<h3>Nouveau contact HAVIX</h3>
+<input type="text" id="new-contact-name" placeholder="Nom complet">
+<input type="tel" id="new-contact-phone" placeholder="Numero (+257...)">
+<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:10px">
+<button type="button" onclick="closeModal('contact-modal')" style="padding:8px 14px;border:none;border-radius:6px;background:#e9edef;cursor:pointer">Annuler</button>
+<button type="button" onclick="saveContact()" style="padding:8px 14px;border:none;border-radius:6px;background:#008069;color:#fff;cursor:pointer">Enregistrer</button>
+</div>
+</div>
+</div>
+<script>
+if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister()));}
+let currentUser=localStorage.getItem("havix_user")||"Utilisateur HAVIX",currentChatId="ALL",currentFilter="ALL";
+let contacts=JSON.parse(localStorage.getItem("havix_contacts")||'[{"id":"ALL","name":"Groupe HAVIX (Tous)","group":true,"favorite":true,"unread":0}]');
+let messages=JSON.parse(localStorage.getItem("havix_messages")||"[]"),mediaRecorder=null,audioChunks=[];
+document.getElementById("my-name-label").textContent=currentUser;
+function openModal(id){document.getElementById(id).style.display="flex";}
+function closeModal(id){document.getElementById(id).style.display="none";}
+function toggleMenu(){const m=document.getElementById("dropdown-menu");m.style.display=m.style.display==="block"?"none":"block";}
+function menuAction(a){
+document.getElementById("dropdown-menu").style.display="none";
+if(a==="new_contact")openModal("contact-modal");
+if(a==="broadcast")openChat("ALL","Diffusion HAVIX");
+if(a==="mark_read"){contacts.forEach(c=>c.unread=0);renderContactList();}
+if(a==="rename"){const n=prompt("Votre nom :",currentUser);if(n&&n.trim()){currentUser=n.trim();localStorage.setItem("havix_user",currentUser);document.getElementById("my-name-label").textContent=currentUser;}}
+}
+function inviteViaWhatsApp(){window.open("https://wa.me"+encodeURIComponent("Rejoins-moi sur HAVIX : "+window.location.href),"_blank");}
+function startCall(v=true){
+openChat(currentChatId,document.getElementById("active-chat-title").textContent||"Groupe HAVIX (Tous)");
+document.getElementById("call-frame").src="https://jit.si_"+currentChatId.replace(/[^a-zA-Z0-9]/g,"")+(v?"":"#config.startWithVideoMuted=true");
+document.getElementById("call-status").textContent=v?"Appel video en cours...":"Appel audio en cours...";
+document.getElementById("call-container").style.display="block";
+}
+function endCall(){document.getElementById("call-frame").src="";document.getElementById("call-container").style.display="none";}
+function saveContact(){
+const n=document.getElementById("new-contact-name"),p=document.getElementById("new-contact-phone");
+if(!n.value.trim())return alert("Entrez un nom.");
+contacts.push({id:p.value.trim()||"u_"+Date.now(),name:n.value.trim(),phone:p.value.trim(),group:false,favorite:false,unread:0});
+localStorage.setItem("havix_contacts",JSON.stringify(contacts));n.value="";p.value="";closeModal("contact-modal");renderContactList();
+}
+function setFilter(f,btn){currentFilter=f;document.querySelectorAll(".pill").forEach(p=>p.classList.remove("active"));if(btn)btn.classList.add("active");renderContactList();}
+function renderContactList(){
+const list=document.getElementById("chat-list"),s=document.getElementById("search-input").value.toLowerCase();list.innerHTML="";
+contacts.filter(c=>c.name.toLowerCase().includes(s)).filter(c=>currentFilter==="UNREAD"?c.unread>0:currentFilter==="FAVORITES"?c.favorite:currentFilter==="GROUPS"?c.group:true).forEach(c=>{
+const d=document.createElement("div");d.className="chat-item";
+d.innerHTML=`<div class="avatar">${c.name.charAt(0).toUpperCase()}</div><div><div style="font-weight:600">${c.name}</div><div style="font-size:.8rem;color:#667781">Cliquez pour discuter</div></div>`;
+d.onclick=()=>openChat(c.id,c.name);list.appendChild(d);
+});
+}
+function openChat(id,title){
+currentChatId=id;document.getElementById("welcome-screen").style.display="none";document.getElementById("active-chat").style.display="flex";
+document.getElementById("active-chat-title").textContent=title;document.getElementById("active-avatar").textContent=title.charAt(0).toUpperCase();
+document.getElementById("app-shell").classList.add("chat-open");renderMessages();
+}
+function closeMobileChat(){document.getElementById("app-shell").classList.remove("chat-open");document.getElementById("active-chat").style.display="none";document.getElementById("welcome-screen").style.display="flex";}
+function renderMessages(){
+const c=document.getElementById("messages-container");c.innerHTML="";
+const f=messages.filter(m=>!m.chatId||m.chatId===currentChatId||currentChatId==="ALL");
+if(!f.length){c.innerHTML='<div style="align-self:center;background:#fff;padding:8px 14px;border-radius:8px;font-size:.85rem;color:#54656f;margin-top:20px">Bienvenue sur HAVIX ! Ecrivez votre premier message.</div>';return;}
+f.forEach(m=>{
+const me=m.sender===currentUser,b=document.createElement("div");
+b.style.cssText=`max-width:75%;padding:8px 12px;border-radius:8px;align-self:${me?"flex-end":"flex-start"};background:${me?"#d9fdd3":"#ffffff"};box-shadow:0 1px 1px rgba(0,0,0,.1)`;
+b.innerHTML=`<div style="font-size:.72rem;font-weight:700;color:#008069">${m.sender}</div><div>${m.content}</div>`;c.appendChild(b);
+});
+c.scrollTop=c.scrollHeight;
+}
+function addMsg(content){messages.push({chatId:currentChatId,sender:currentUser,content});localStorage.setItem("havix_messages",JSON.stringify(messages));renderMessages();}
+function sendMessage(){const i=document.getElementById("message-input");if(i.value.trim()){const t=i.value.trim();i.value="";addMsg(t);}}
+function quickSendDocument(){openChat("ALL","Groupe HAVIX (Tous)");document.getElementById("doc-input").click();}
+function sendDocument(e){const f=e.target.files[0];if(f)addMsg("Document : <strong>"+f.name+"</strong>");}
+function sendImage(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>addMsg('<img src="'+ev.target.result+'" style="max-width:220px;border-radius:8px">');r.readAsDataURL(f);}
+async function toggleVoice(){
+const btn=document.getElementById("voice-btn");
+if(mediaRecorder&&mediaRecorder.state==="recording"){mediaRecorder.stop();btn.style.color="";return;}
+try{
+const s=await navigator.mediaDevices.getUserMedia({audio:true});mediaRecorder=new MediaRecorder(s);audioChunks=[];
+mediaRecorder.ondataavailable=e=>audioChunks.push(e.data);
+mediaRecorder.onstop=()=>{const r=new FileReader();r.onloadend=()=>addMsg('<audio controls src="'+r.result+'" style="max-width:200px"></audio>');r.readAsDataURL(new Blob(audioChunks,{type:"audio/webm"}));s.getTracks().forEach(t=>t.stop());};
+mediaRecorder.start();btn.style.color="red";
+}catch(err){alert("Microphone indisponible : "+err.message);}
+}
+renderContactList();
+</script>
 </body>
 </html>
