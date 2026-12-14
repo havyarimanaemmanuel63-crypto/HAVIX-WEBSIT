@@ -72,6 +72,7 @@ async function regUser(n) {
         });
     } catch (e) {}
 }
+
 async function saveContact() {
     const nameInput = document.getElementById('new-contact-name');
     const phoneInput = document.getElementById('new-contact-phone');
@@ -96,7 +97,6 @@ async function saveContact() {
         window.open("https://wa.me" + phone + "?text=" + encodeURIComponent("Join me on HAVIX: " + SITE_URL), "_blank");
     }
 }
-
 async function loadUsers() {
     try {
         const res = await fetch(`${DB}/users.json`);
@@ -259,7 +259,7 @@ function sendImage(e) {
                 sender: me,
                 to: target || 'ALL',
                 type: 'image',
-                media: c.toDataURL('image/jpeg', 0.65),
+                media: c.toDataURL('image/jpeg', 0.7),
                 read: false,
                 time: getTime(),
                 timestamp: Date.now()
@@ -271,14 +271,14 @@ function sendImage(e) {
     e.target.value = '';
 }
 
-async function toggleVoice() {
-    const btn = document.getElementById('voice-btn');
+async function toggleAudio() {
+    const btn = document.getElementById('mic-btn');
     if (!isRec) {
         try {
-            const st = await navigator.mediaDevices.getUserMedia({ audio: true });
-            rec = new MediaRecorder(st);
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            rec = new MediaRecorder(stream);
             chunks = [];
-            rec.ondataavailable = ev => { if (ev.data.size > 0) chunks.push(ev.data); };
+            rec.ondataavailable = e => chunks.push(e.data);
             rec.onstop = () => {
                 const blob = new Blob(chunks, { type: 'audio/webm' });
                 const r = new FileReader();
@@ -294,73 +294,112 @@ async function toggleVoice() {
                     });
                 };
                 r.readAsDataURL(blob);
-                st.getTracks().forEach(t => t.stop());
+                stream.getTracks().forEach(t => t.stop());
             };
             rec.start();
             isRec = true;
-            btn.classList.add('recording');
+            if (btn) btn.textContent = '⏹️';
         } catch (err) {
             alert("Microphone access denied.");
         }
     } else {
         rec.stop();
         isRec = false;
-        btn.classList.remove('recording');
+        if (btn) btn.textContent = '🎤';
     }
 }
 
 function toggleStar(id) {
     if (stars.has(id)) stars.delete(id);
     else stars.add(id);
-    localStorage.setItem('havix_starred', JSON.stringify(Array.from(stars)));
+    localStorage.setItem('havix_starred', JSON.stringify([...stars]));
     reloadMessages();
 }
 
 function reloadMessages() {
-    shown.clear();
-    const box = document.getElementById('messages-box');
+    const box = document.getElementById('messages-area');
     if (box) box.innerHTML = '';
+    shown.clear();
     loadMessages();
+}
+
+async function markAsRead(id) {
+    try {
+        await fetch(`${DB}/messages/${id}/read.json`, {
+            method: 'PUT',
+            body: JSON.stringify(true)
+        });
+    } catch (e) {}
 }
 
 async function loadMessages() {
     if (!target) return;
-    const box = document.getElementById('messages-box');
-    if (!box) return;
     try {
         const res = await fetch(`${DB}/messages.json`);
         const data = await res.json();
-        if (!data) return;
+        const box = document.getElementById('messages-area');
+        if (!box || !data) return;
 
         Object.entries(data).forEach(([id, m]) => {
-            if (!m || shown.has(id)) return;
+            if (!m) return;
+            const isGroup = (target === 'ALL' && m.to === 'ALL');
+            const isDirect = (target !== 'ALL') && ((m.sender === me && m.to === target) || (m.sender === target && m.to === me));
+            if (!isGroup && !isDirect) return;
             if (filter === 'STARRED' && !stars.has(id)) return;
 
-            const isGroup = (target === 'ALL' && m.to === 'ALL');
-            const isDirect = (target !== 'ALL' && ((m.sender === me && m.to === target) || (m.sender === target && m.to === me)));
-            if (!isGroup && !isDirect) return;
-
-            shown.add(id);
-            const div = document.createElement('div');
             const isMe = (m.sender === me);
-            div.className = 'msg ' + (isMe ? 'me' : 'them');
+            if (!isMe && !m.read) markAsRead(id);
 
-            let body = '';
-            if (m.type === 'sticker') body = `<div style="font-size:2.4rem;">${m.text}</div>`;
-            else if (m.type === 'image') body = `<img src="${m.media}" alt="Image">`;
-            else if (m.type === 'audio') body = `<audio controls src="${m.media}"></audio>`;
-            else if (m.type === 'document') body = `<a href="${m.media}" download="${m.fileName || 'file'}" style="color:#0284c7;font-weight:bold;">📄 ${m.fileName || 'Download Document'}</a>`;
-            else body = `<div>${m.text || ''}</div>`;
+            const existingTick = document.getElementById('tick-' + id);
+            if (existingTick) {
+                if (m.read) existingTick.style.color = '#53bdeb';
+                return;
+            }
+            if (shown.has(id)) return;
+            shown.add(id);
 
-            const senderTag = !isMe ? `<div class="msg-sender">${m.sender}</div>` : '';
+            const row = document.createElement('div');
+            row.className = 'msg-row ' + (isMe ? 'sent' : 'received');
+
+            let content = '';
+            if (m.type === 'image') content = `<img src="${m.media}" style="max-width:220px;border-radius:8px;display:block;margin-bottom:4px;">`;
+            else if (m.type === 'audio') content = `<audio controls src="${m.media}" style="max-width:220px;"></audio>`;
+            else if (m.type === 'document') content = `<a href="${m.media}" download="${m.fileName || 'file'}" style="color:#008069;font-weight:bold;">📄 ${m.fileName || 'Document'}</a>`;
+            else if (m.type === 'sticker') content = `<div style="font-size:2.4rem;">${m.text}</div>`;
+            else content = `<div>${m.text || ''}</div>`;
+
+            const senderLabel = (!isMe && target === 'ALL') ? `<div style="font-size:0.75rem;font-weight:bold;color:#008069;margin-bottom:2px;">${m.sender}</div>` : '';
+            const tickHtml = isMe ? `<span id="tick-${id}" style="margin-left:4px;font-weight:bold;color:${m.read ? '#53bdeb' : '#8696a0'};">✓✓</span>` : '';
             const starIcon = stars.has(id) ? '⭐' : '☆';
 
-            div.innerHTML = `${senderTag}${body}<div class="msg-meta"><button class="star-btn" onclick="toggleStar('${id}')">${starIcon}</button><span>${m.time || ''}</span></div>`;
-            box.appendChild(div);
+            row.innerHTML = `<div class="bubble">${senderLabel}${content}<div class="msg-meta"><span onclick="toggleStar('${id}')" style="cursor:pointer;margin-right:6px;">${starIcon}</span><span>${m.time || ''}</span>${tickHtml}</div></div>`;
+            box.appendChild(row);
             box.scrollTop = box.scrollHeight;
         });
     } catch (e) {}
 }
+
+window.toggleMenu = toggleMenu;
+window.openModal = openModal;
+window.closeModal = closeModal;
+window.menuAction = menuAction;
+window.setFilter = setFilter;
+window.saveContact = saveContact;
+window.openChat = openChat;
+window.closeMobileChat = closeMobileChat;
+window.inviteViaWhatsApp = inviteViaWhatsApp;
+window.toggleStickers = toggleStickers;
+window.sendMessage = sendMessage;
+window.sendSticker = sendSticker;
+window.sendDocument = sendDocument;
+window.sendImage = sendImage;
+window.toggleAudio = toggleAudio;
+window.toggleStar = toggleStar;
+window.renderList = renderList;
+
+document.getElementById('msg-input')?.addEventListener('keypress', e => {
+    if (e.key === 'Enter') sendMessage();
+});
 
 regUser(me);
 loadUsers();
