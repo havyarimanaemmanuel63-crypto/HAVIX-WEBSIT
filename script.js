@@ -38,17 +38,13 @@ function playNotifySound() {
 async function deleteMessage(id) {
     if (!confirm("Delete this message for everyone?")) return;
     try {
-        await fetch(`${DB}/messages/${id}.json`, {
-            method: 'DELETE'
-        });
-        const row = document.getElementById('msg-' + id);
-        if (row) row.remove();
+        await fetch(`${DB}/messages/${id}.json`, { method: 'DELETE' });
+        document.getElementById('msg-' + id)?.remove();
         shown.delete(id);
     } catch (e) {
         alert("Failed to delete message.");
     }
 }
-
 function toggleMenu() {
     const m = document.getElementById('dropdown-menu');
     if (m) m.style.display = (m.style.display === 'flex') ? 'none' : 'flex';
@@ -129,6 +125,7 @@ async function saveContact() {
         window.open("https://wa.me" + phone + "?text=" + encodeURIComponent("Join me on HAVIX: " + SITE_URL), "_blank");
     }
 }
+
 async function loadUsers() {
     try {
         const res = await fetch(`${DB}/users.json`);
@@ -198,7 +195,6 @@ function closeMobileChat() {
 function inviteViaWhatsApp() {
     window.open("https://wa.me" + encodeURIComponent("Join me on HAVIX: " + SITE_URL), "_blank");
 }
-
 function getTime() {
     const d = new Date();
     return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
@@ -275,6 +271,7 @@ function sendDocument(e) {
     r.readAsDataURL(f);
     e.target.value = '';
 }
+
 function sendImage(e) {
     const f = e.target.files[0];
     if (!f) return;
@@ -304,7 +301,7 @@ function sendImage(e) {
 }
 
 async function toggleAudio() {
-    const btn = document.getElementById('mic-btn');
+    const btn = document.getElementById('voice-btn');
     if (!isRec) {
         try {
             const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -330,14 +327,14 @@ async function toggleAudio() {
             };
             rec.start();
             isRec = true;
-            if (btn) btn.textContent = '⏹️';
+            if (btn) btn.classList.add('recording');
         } catch (err) {
             alert("Microphone access denied.");
         }
     } else {
         rec.stop();
         isRec = false;
-        if (btn) btn.textContent = '🎤';
+        if (btn) btn.classList.remove('recording');
     }
 }
 
@@ -349,7 +346,7 @@ function toggleStar(id) {
 }
 
 function reloadMessages() {
-    const box = document.getElementById('messages-area');
+    const box = document.getElementById('messages-box');
     if (box) box.innerHTML = '';
     shown.clear();
     loadMessages();
@@ -379,7 +376,7 @@ async function loadMessages() {
         knownMsgCount = entries.length;
 
         if (!target) return;
-        const box = document.getElementById('messages-area');
+        const box = document.getElementById('messages-box');
         if (!box) return;
 
         const activeIds = new Set(entries.map(([id]) => id));
@@ -410,21 +407,21 @@ async function loadMessages() {
 
             const row = document.createElement('div');
             row.id = 'msg-' + id;
-            row.className = 'msg-row ' + (isMe ? 'sent' : 'received');
+            row.className = 'msg ' + (isMe ? 'me' : 'them');
 
             let content = '';
-            if (m.type === 'image') content = `<img src="${m.media}" style="max-width:220px;border-radius:8px;display:block;margin-bottom:4px;">`;
-            else if (m.type === 'audio') content = `<audio controls src="${m.media}" style="max-width:220px;"></audio>`;
+            if (m.type === 'image') content = `<img src="${m.media}">`;
+            else if (m.type === 'audio') content = `<audio controls src="${m.media}"></audio>`;
             else if (m.type === 'document') content = `<a href="${m.media}" download="${m.fileName || 'file'}" style="color:#008069;font-weight:bold;">📄 ${m.fileName || 'Document'}</a>`;
             else if (m.type === 'sticker') content = `<div style="font-size:2.4rem;">${m.text}</div>`;
             else content = `<div>${m.text || ''}</div>`;
 
-            const senderLabel = (!isMe && target === 'ALL') ? `<div style="font-size:0.75rem;font-weight:bold;color:#008069;margin-bottom:2px;">${m.sender}</div>` : '';
-            const tickHtml = isMe ? `<span id="tick-${id}" style="margin-left:4px;font-weight:bold;color:${m.read ? '#53bdeb' : '#8696a0'};">✓✓</span>` : '';
-            const deleteBtn = isMe ? `<span onclick="deleteMessage('${id}')" title="Delete" style="cursor:pointer;margin-left:6px;font-size:0.8rem;">🗑️</span>` : '';
+            const senderLabel = (!isMe && target === 'ALL') ? `<div class="msg-sender">${m.sender}</div>` : '';
+            const tickHtml = isMe ? `<span id="tick-${id}" style="font-weight:bold;color:${m.read ? '#53bdeb' : '#8696a0'};">✓✓</span>` : '';
+            const deleteBtn = isMe ? `<span onclick="deleteMessage('${id}')" title="Delete" style="cursor:pointer;">🗑️</span>` : '';
             const starIcon = stars.has(id) ? '⭐' : '☆';
 
-            row.innerHTML = `<div class="bubble">${senderLabel}${content}<div class="msg-meta"><span onclick="toggleStar('${id}')" style="cursor:pointer;margin-right:6px;">${starIcon}</span><span>${m.time || ''}</span>${tickHtml}${deleteBtn}</div></div>`;
+            row.innerHTML = `${senderLabel}${content}<div class="msg-meta"><button class="star-btn" onclick="toggleStar('${id}')">${starIcon}</button><span>${m.time || ''}</span>${tickHtml}${deleteBtn}</div>`;
             box.appendChild(row);
             box.scrollTop = box.scrollHeight;
         });
@@ -454,6 +451,7 @@ document.getElementById('msg-input')?.addEventListener('keypress', e => {
     if (e.key === 'Enter') sendMessage();
 });
 
+renderList();
 regUser(me);
 loadUsers();
 setInterval(() => {
