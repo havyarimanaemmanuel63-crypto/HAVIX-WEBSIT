@@ -13,9 +13,41 @@ let contacts = JSON.parse(localStorage.getItem('havix_my_contacts') || '[]');
 let rec = null;
 let chunks = [];
 let isRec = false;
+let knownMsgCount = null;
 
 const lbl = document.getElementById('my-name-label');
 if (lbl) lbl.textContent = me;
+
+function playNotifySound() {
+    try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.25);
+    } catch (e) {}
+}
+
+async function deleteMessage(id) {
+    if (!confirm("Delete this message for everyone?")) return;
+    try {
+        await fetch(`${DB}/messages/${id}.json`, {
+            method: 'DELETE'
+        });
+        const row = document.getElementById('msg-' + id);
+        if (row) row.remove();
+        shown.delete(id);
+    } catch (e) {
+        alert("Failed to delete message.");
+    }
+}
 
 function toggleMenu() {
     const m = document.getElementById('dropdown-menu');
@@ -333,14 +365,32 @@ async function markAsRead(id) {
 }
 
 async function loadMessages() {
-    if (!target) return;
     try {
         const res = await fetch(`${DB}/messages.json`);
         const data = await res.json();
-        const box = document.getElementById('messages-area');
-        if (!box || !data) return;
+        const entries = data ? Object.entries(data) : [];
 
-        Object.entries(data).forEach(([id, m]) => {
+        if (knownMsgCount !== null && entries.length > knownMsgCount) {
+            const lastMsg = entries[entries.length - 1]?.[1];
+            if (lastMsg && lastMsg.sender !== me) {
+                playNotifySound();
+            }
+        }
+        knownMsgCount = entries.length;
+
+        if (!target) return;
+        const box = document.getElementById('messages-area');
+        if (!box) return;
+
+        const activeIds = new Set(entries.map(([id]) => id));
+        shown.forEach(oldId => {
+            if (!activeIds.has(oldId)) {
+                document.getElementById('msg-' + oldId)?.remove();
+                shown.delete(oldId);
+            }
+        });
+
+        entries.forEach(([id, m]) => {
             if (!m) return;
             const isGroup = (target === 'ALL' && m.to === 'ALL');
             const isDirect = (target !== 'ALL') && ((m.sender === me && m.to === target) || (m.sender === target && m.to === me));
@@ -359,6 +409,7 @@ async function loadMessages() {
             shown.add(id);
 
             const row = document.createElement('div');
+            row.id = 'msg-' + id;
             row.className = 'msg-row ' + (isMe ? 'sent' : 'received');
 
             let content = '';
@@ -370,9 +421,10 @@ async function loadMessages() {
 
             const senderLabel = (!isMe && target === 'ALL') ? `<div style="font-size:0.75rem;font-weight:bold;color:#008069;margin-bottom:2px;">${m.sender}</div>` : '';
             const tickHtml = isMe ? `<span id="tick-${id}" style="margin-left:4px;font-weight:bold;color:${m.read ? '#53bdeb' : '#8696a0'};">✓✓</span>` : '';
+            const deleteBtn = isMe ? `<span onclick="deleteMessage('${id}')" title="Delete" style="cursor:pointer;margin-left:6px;font-size:0.8rem;">🗑️</span>` : '';
             const starIcon = stars.has(id) ? '⭐' : '☆';
 
-            row.innerHTML = `<div class="bubble">${senderLabel}${content}<div class="msg-meta"><span onclick="toggleStar('${id}')" style="cursor:pointer;margin-right:6px;">${starIcon}</span><span>${m.time || ''}</span>${tickHtml}</div></div>`;
+            row.innerHTML = `<div class="bubble">${senderLabel}${content}<div class="msg-meta"><span onclick="toggleStar('${id}')" style="cursor:pointer;margin-right:6px;">${starIcon}</span><span>${m.time || ''}</span>${tickHtml}${deleteBtn}</div></div>`;
             box.appendChild(row);
             box.scrollTop = box.scrollHeight;
         });
@@ -395,6 +447,7 @@ window.sendDocument = sendDocument;
 window.sendImage = sendImage;
 window.toggleAudio = toggleAudio;
 window.toggleStar = toggleStar;
+window.deleteMessage = deleteMessage;
 window.renderList = renderList;
 
 document.getElementById('msg-input')?.addEventListener('keypress', e => {
