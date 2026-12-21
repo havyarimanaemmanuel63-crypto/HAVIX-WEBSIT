@@ -1,4 +1,4 @@
-﻿const DB = "https://" + "https://firebaseio.com";
+﻿const DB = "https://" + "havix-chat-default-rtdb.firebaseio.com";
 const SITE_URL = "https://" + "havix-chat.web.app";
 
 let me = localStorage.getItem('havix_user') || ("Emmanuel_" + Math.floor(10 + Math.random() * 89));
