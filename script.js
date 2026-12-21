@@ -1,5 +1,5 @@
-﻿const DB = "https://firebaseio.com";
-const SITE_URL = "https://havix-chat.web.app";
+﻿const DB = "https://" + "https://firebaseio.com";
+const SITE_URL = "https://" + "havix-chat.web.app";
 
 let me = localStorage.getItem('havix_user') || ("Emmanuel_" + Math.floor(10 + Math.random() * 89));
 localStorage.setItem('havix_user', me);
@@ -122,7 +122,7 @@ async function saveContact() {
     openChat(name, name);
 
     if (phone && confirm(`Contact "${name}" added! Invite via WhatsApp?`)) {
-        window.open("https://wa.me" + phone + "?text=" + encodeURIComponent("Join me on HAVIX: " + SITE_URL), "_blank");
+        window.open("https://" + "wa.me/" + phone + "?text=" + encodeURIComponent("Join me on HAVIX: " + SITE_URL), "_blank");
     }
 }
 
@@ -193,7 +193,7 @@ function closeMobileChat() {
 }
 
 function inviteViaWhatsApp() {
-    window.open("https://wa.me" + encodeURIComponent("Join me on HAVIX: " + SITE_URL), "_blank");
+    window.open("https://" + "wa.me/?text=" + encodeURIComponent("Join me on HAVIX: " + SITE_URL), "_blank");
 }
 function getTime() {
     const d = new Date();
@@ -459,3 +459,4 @@ setInterval(() => {
     loadUsers();
     loadMessages();
 }, 2500);
+o
