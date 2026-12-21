@@ -43,7 +43,6 @@
         .chat-name { font-weight: 600; color: #111b21; }
         .chat-time { font-size: 0.78rem; color: #667781; }
         .chat-preview { font-size: 0.85rem; color: #667781; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
         /* Right Chat Area */
         .chat-area { flex: 1; display: flex; flex-direction: column; background: #efeae2; position: relative; }
         #welcome-screen { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px; background: #f0f2f5; border-bottom: 6px solid #25D366; }
@@ -133,7 +132,6 @@
 
         <div id="chat-list"></div>
     </aside>
-
     <!-- Right Chat Area -->
     <main class="chat-area">
         <div id="welcome-screen">
@@ -152,3 +150,42 @@
 
             <div id="messages-box"></div>
 
+            <div id="sticker-panel">
+                <span onclick="sendSticker('😀')">😀</span>
+                <span onclick="sendSticker('😂')">😂</span>
+                <span onclick="sendSticker('❤️')">❤️</span>
+                <span onclick="sendSticker('👍')">👍</span>
+                <span onclick="sendSticker('🙏')">🙏</span>
+                <span onclick="sendSticker('🎉')">🎉</span>
+                <span onclick="sendSticker('🔥')">🔥</span>
+                <span onclick="sendSticker('🇧🇮')">🇧🇮</span>
+            </div>
+
+            <div class="chat-footer">
+                <button class="icon-btn" onclick="toggleStickers()" title="Stickers">😊</button>
+                <label class="icon-btn" title="Send Image" style="cursor:pointer;">📷<input type="file" accept="image/*" hidden onchange="sendImage(event)"></label>
+                <label class="icon-btn" title="Send Document" style="cursor:pointer;">📎<input type="file" hidden onchange="sendDocument(event)"></label>
+                <input type="text" id="msg-input" placeholder="Type a message...">
+                <button class="icon-btn" id="voice-btn" onclick="toggleAudio()" title="Voice Message">🎤</button>
+                <button class="send-btn" onclick="sendMessage()" title="Send">➤</button>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Add Contact Modal -->
+<div id="contact-modal" class="modal">
+    <div class="modal-card">
+        <h3>➕ New Contact</h3>
+        <input type="text" id="new-contact-name" placeholder="Contact Name">
+        <input type="tel" id="new-contact-phone" placeholder="Phone (e.g. 79123456)">
+        <div class="modal-actions">
+            <button class="btn-cancel" onclick="closeModal('contact-modal')">Cancel</button>
+            <button class="btn-save" onclick="saveContact()">Save & Chat</button>
+        </div>
+    </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
